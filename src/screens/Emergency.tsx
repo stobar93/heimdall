@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useData } from '../data';
 import { dateTime } from '../format';
+import { isHandTyped } from '../handTyped';
 import { Heimdall } from '../native';
 import { useNav } from '../nav';
 import { Button, Card, Input, Label, Small, Title, useTheme } from '../ui';
@@ -12,6 +13,7 @@ export default function Emergency() {
   const nav = useNav();
   const { status, refresh } = useData();
   const [input, setInput] = useState('');
+  const [rejected, setRejected] = useState(false);
   const [busy, setBusy] = useState(false);
   const [newPhrase, setNewPhrase] = useState<string | null>(null);
   if (!status) {
@@ -102,9 +104,9 @@ export default function Emergency() {
     <View>
       <Title>Emergencia</Title>
       <Small>
-        Escribe tus 12 palabras separadas por espacios. Heimdall se pausará 30
-        minutos y generará una frase nueva. No hace falta conexión. Las tildes y
-        mayúsculas dan igual.
+        Escribe a mano tus 12 palabras separadas por espacios. Heimdall se
+        pausará 30 minutos y generará una frase nueva. No hace falta conexión.
+        Las tildes y mayúsculas dan igual.
       </Small>
       <View style={{ height: 12 }} />
       {!status.hasPhrase ? (
@@ -113,13 +115,33 @@ export default function Emergency() {
         <>
           <Input
             value={input}
-            onChangeText={setInput}
+            onChangeText={next => {
+              // Solo a mano: nada de pegar, sugerencias ni autocompletado.
+              if (isHandTyped(input, next)) {
+                setInput(next);
+                setRejected(false);
+              } else {
+                setRejected(true);
+              }
+            }}
             placeholder="palabra1 palabra2 …"
             autoCapitalize="none"
             autoCorrect={false}
+            autoComplete="off"
+            importantForAutofill="no"
+            spellCheck={false}
+            contextMenuHidden
+            // Teclado sin sugerencias ni chips del portapapeles en Gboard y Samsung.
+            keyboardType="visible-password"
             multiline
             style={{ minHeight: 90, textAlignVertical: 'top' }}
           />
+          {rejected ? (
+            <Small color={t.warn}>
+              Escribe las palabras letra a letra: no se puede pegar ni usar
+              sugerencias del teclado.
+            </Small>
+          ) : null}
           <Button
             title={busy ? 'Comprobando…' : 'Pausar 30 minutos'}
             disabled={busy || !input.trim()}
