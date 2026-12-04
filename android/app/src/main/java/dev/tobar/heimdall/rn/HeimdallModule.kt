@@ -70,6 +70,7 @@ class HeimdallModule(private val ctx: ReactApplicationContext) : ReactContextBas
             .put("activeSessionIds", JSONArray(Policy.activeSessions(Policy.currentConfig(ctx, now), now).map { it.id }))
             .put("protectionActive", Policy.protectionActive(ctx, now))
             .put("adminScreenSaved", AdminSetup.screenSaved(ctx))
+            .put("onboardingDone", store.bool(Store.ONBOARDING_DONE))
             .put("pendingApplyAt", store.pending()?.applyAt ?: JSONObject.NULL)
             .put("needsVerification", store.bool(Store.NEEDS_VERIFICATION))
             .put("missingFingerprints", JSONArray(OsUpdates.missingActivities(ctx)))
@@ -294,6 +295,13 @@ class HeimdallModule(private val ctx: ReactApplicationContext) : ReactContextBas
                 AdminSetup.cancel()
             }
         }
+        true
+    }
+
+    /** Los primeros pasos se completaron una vez: desde ahora la app ya no los exige al abrir. */
+    @ReactMethod
+    fun markOnboardingDone(promise: Promise) = guarded(promise) {
+        Store.get(ctx).editState { it.put(Store.ONBOARDING_DONE, true) }
         true
     }
 

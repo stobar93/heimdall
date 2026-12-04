@@ -124,4 +124,11 @@ class PolicyTest {
         // Ida y vuelta sin perder nada.
         assertEquals(cfg, Config.fromJson(cfg.toJson()))
     }
+
+    @Test fun unaInstalacionNuevaEmpiezaVacia() {
+        val cfg = Config.default()
+        assertTrue(cfg.lists.isEmpty())
+        assertTrue(cfg.sessions.isEmpty())
+        assertTrue(cfg.fingerprints.isEmpty())
+    }
 }

@@ -34,6 +34,7 @@ type Raw = {
   removeAdmin(): Promise<boolean>;
   activateAdmin(reactivate: boolean): Promise<boolean>;
   endAdminSetup(): Promise<boolean>;
+  markOnboardingDone(): Promise<boolean>;
   openBatterySettings(): Promise<boolean>;
   openAccessibilitySettings(): Promise<boolean>;
 };
@@ -80,6 +81,7 @@ export const Heimdall = {
   removeAdmin: () => raw.removeAdmin(),
   activateAdmin: (reactivate = false) => raw.activateAdmin(reactivate),
   endAdminSetup: () => raw.endAdminSetup(),
+  markOnboardingDone: () => raw.markOnboardingDone(),
   openBatterySettings: () => raw.openBatterySettings(),
   openAccessibilitySettings: () => raw.openAccessibilitySettings(),
 };
