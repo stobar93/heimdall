@@ -36,8 +36,22 @@ bloquea y protege está en Kotlin.
 
 ## Compilar
 
-Cada push compila el APK en GitHub Actions: pestaña **Actions** › última ejecución › artefacto `heimdall-apk`.
-En local: `npm ci && cd android && ./gradlew assembleRelease` (requiere Android SDK y JDK 17).
+Todo se compila y se prueba en local; el repo no usa GitHub Actions. Requiere Node 22, JDK 17 y el Android SDK
+(`ANDROID_HOME` definido o `android/local.properties` con `sdk.dir=…`).
+
+```sh
+npm ci                                   # dependencias JS (una vez, o al cambiar package-lock.json)
+
+# Pruebas
+npx tsc --noEmit                         # tipos
+npx jest                                 # pruebas JS
+npx eslint .                             # estilo
+(cd android && ./gradlew :app:testDebugUnitTest)   # pruebas del núcleo Kotlin (PolicyTest)
+
+# APK
+(cd android && ./gradlew assembleRelease)
+# -> android/app/build/outputs/apk/release/app-release.apk
+```
 
 > El APK de release se firma con la clave de depuración incluida en el repo. Basta para uso personal; usa siempre la
 > misma para poder actualizar sin desinstalar.
