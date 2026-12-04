@@ -7,7 +7,6 @@ export type BlockList = {
   domains: string[];
   fingerprints: string[];
   schedules: Schedule[];
-  locked: boolean;
 };
 
 export type Fingerprint = {
@@ -20,7 +19,12 @@ export type Fingerprint = {
   verified: boolean;
 };
 
-export type Config = { lists: BlockList[]; fingerprints: Fingerprint[] };
+/** protection: huellas que protegen a Heimdall. No es una lista: rigen mientras haya alguna lista activa. */
+export type Config = {
+  lists: BlockList[];
+  fingerprints: Fingerprint[];
+  protection: string[];
+};
 
 export type Status = {
   now: number;
@@ -33,6 +37,10 @@ export type Status = {
   inMaintenance: boolean;
   frozen: boolean;
   activeListIds: string[];
+  /** Hay alguna lista activa: las protecciones de Heimdall rigen. */
+  protectionActive: boolean;
+  /** La huella de la pantalla de administradores ya está guardada. */
+  adminScreenSaved: boolean;
   pendingApplyAt: number | null;
   needsVerification: boolean;
   missingFingerprints: string[];
@@ -61,5 +69,3 @@ export type SaveResult = { appliedNow: boolean; pendingApplyAt: number | null };
 export type EmergencyResult =
   | { ok: true; until: number; newPhrase: string }
   | { ok: false; unknownWords: string[] };
-
-export const PROTECTION_LIST_ID = 'heimdall-protection';

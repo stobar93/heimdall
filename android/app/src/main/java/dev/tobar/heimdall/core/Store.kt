@@ -102,5 +102,6 @@ class Store private constructor(context: Context) {
         const val NEXTDNS_PROFILES = "nextdnsProfiles"
         const val NEXTDNS_SYNC_NEEDED = "nextdnsSyncNeeded"
         const val NEXTDNS_LAST_ERROR = "nextdnsLastError"
+        const val ADMIN_FP = "adminFingerprint"
     }
 }

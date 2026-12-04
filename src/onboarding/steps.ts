@@ -50,9 +50,8 @@ export function buildSteps(status: Status, notifications: boolean): Step[] {
       id: 'admin',
       milestone: 'Raíces',
       title: 'Administrador de dispositivo',
-      why: 'Mientras esté activo, Android no deja desinstalar Heimdall en un impulso.',
-      adb: `adb shell dpm set-active-admin ${PKG}/.service.AdminReceiver`,
-      done: status.deviceAdmin,
+      why: 'Mientras haya una lista activa, Android no deja desinstalar Heimdall en un impulso. Al activarlo, Heimdall graba la huella de esa pantalla para protegerla.',
+      done: status.deviceAdmin && status.adminScreenSaved,
     },
     {
       id: 'battery',

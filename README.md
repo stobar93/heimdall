@@ -8,7 +8,10 @@ bloquea y protege está en Kotlin.
 
 - **Listas de bloqueo.** Cada lista tiene apps (elegidas de las instaladas), sitios web (catálogo o dominio escrito),
   pantallas (huellas) y sus propios horarios de bloqueo. Endurecer una lista es inmediato; relajarla (quitar algo,
-  acortar horarios, borrarla) se aplica a las 24 h. La lista fija **Protección de Heimdall** está siempre activa.
+  acortar horarios, borrarla) se aplica a las 24 h.
+- **Protección de Heimdall.** No es una lista: son las pantallas que protegen a Heimdall (administrador de dispositivo,
+  info de la app, accesibilidad…) más la reactivación automática de la accesibilidad. Rige mientras haya **alguna lista
+  activa**; sin ninguna, descansa y Heimdall se puede desactivar o desinstalar sin frase de emergencia.
 - **Huellas de pantalla.** Una pantalla se reconoce por paquete + activity y, si la activity es genérica (Ajustes de One UI),
   por el conjunto de ids de sus vistas (≥ 75 % de coincidencia). Nunca se leen textos. Se graban con un asistente:
   eliges la app, navegas hasta la pantalla y vuelves a Heimdall. Las huellas se reutilizan entre listas.
@@ -45,7 +48,6 @@ la Depuración USB. Luego:
 PKG=dev.tobar.heimdall
 adb install -r app-release.apk
 adb shell pm grant $PKG android.permission.WRITE_SECURE_SETTINGS
-adb shell dpm set-active-admin $PKG/.service.AdminReceiver
 # Accesibilidad: añade Heimdall a los servicios que ya tengas (separados por ":")
 CUR=$(adb shell settings get secure enabled_accessibility_services | tr -d '\r')
 NEW="$PKG/$PKG.service.BlockerAccessibilityService"
@@ -57,17 +59,21 @@ adb shell am start -n $PKG/.MainActivity
 
 Después, en la app:
 
-1. Crea la frase de emergencia y anótala en papel.
+1. Sigue el camino al Bifröst: frase de emergencia (anótala en papel) y **administrador de dispositivo**. El
+   administrador se activa desde el teléfono; mientras tanto Heimdall graba la huella de esa pantalla y la añade a la
+   protección solo si la activación funciona.
 2. Permite notificaciones y pulsa "Batería sin restricciones". En Ajustes › Batería › Límites de uso en segundo plano,
    añade Heimdall a **Apps que nunca se suspenden**.
 3. Bloqueo web: pega tu clave de API de NextDNS (my.nextdns.io › Cuenta › API) y sincroniza.
-4. Graba las pantallas de autoprotección y añádelas a la lista **Protección de Heimdall**: en el asistente elige
-   «Ajustes» y ve a *Aplicaciones › Heimdall* (info de la app) y a *Accesibilidad › Aplicaciones instaladas › Heimdall*.
+4. Si quieres proteger más pantallas, grábalas y márcalas con «Usar para proteger a Heimdall» en *Huellas de pantalla*:
+   por ejemplo *Aplicaciones › Heimdall* (info de la app) y *Accesibilidad › Aplicaciones instaladas › Heimdall*.
 5. Vuelve a activar el Bloqueador automático si quieres.
 
 ## Desinstalar
 
-Heimdall › Emergencia › escribe las 12 palabras › "Quitar administrador" › desinstala normalmente. Tus datos no se tocan.
+Cuando no hay ninguna lista activa: Ajustes › Seguridad › Administradores de dispositivo › Heimdall › Desactivar, y
+desinstala normalmente. Con una lista activa: Heimdall › Emergencia › escribe las 12 palabras › "Quitar administrador".
+Tus datos no se tocan.
 
 ## Limitaciones conocidas
 

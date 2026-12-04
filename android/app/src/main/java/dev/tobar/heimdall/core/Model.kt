@@ -26,8 +26,6 @@ data class BlockList(
     val domains: Set<String> = emptySet(),
     val fingerprints: Set<String> = emptySet(),
     val schedules: List<Schedule> = emptyList(),
-    /** Lista fija de autoprotección: siempre activa y no se puede relajar. */
-    val locked: Boolean = false,
 ) {
     fun toJson() = JSONObject()
         .put("id", id)
@@ -36,7 +34,6 @@ data class BlockList(
         .put("domains", JSONArray(domains.sorted()))
         .put("fingerprints", JSONArray(fingerprints.sorted()))
         .put("schedules", JSONArray(schedules.map { it.toJson() }))
-        .put("locked", locked)
 
     companion object {
         fun fromJson(o: JSONObject) = BlockList(
@@ -46,7 +43,6 @@ data class BlockList(
             domains = o.optJSONArray("domains").strings().map { it.lowercase().trim() }.filter { it.isNotEmpty() }.toSet(),
             fingerprints = o.optJSONArray("fingerprints").strings().toSet(),
             schedules = o.optJSONArray("schedules").objects().map { Schedule.fromJson(it) },
-            locked = o.optBoolean("locked", false),
         )
     }
 }
@@ -83,36 +79,50 @@ data class Fingerprint(
     }
 }
 
+/**
+ * lists: biblioteca de listas de bloqueo. fingerprints: biblioteca de huellas.
+ * protection: huellas de las pantallas que protegen a Heimdall (administrador, accesibilidad…).
+ * No es una lista: se aplican mientras haya al menos una lista activa.
+ */
 data class Config(
     val lists: List<BlockList> = emptyList(),
     val fingerprints: List<Fingerprint> = emptyList(),
+    val protection: Set<String> = emptySet(),
 ) {
     fun toJson() = JSONObject()
         .put("lists", JSONArray(lists.sortedBy { it.id }.map { it.toJson() }))
         .put("fingerprints", JSONArray(fingerprints.sortedBy { it.id }.map { it.toJson() }))
+        .put("protection", JSONArray(protection.sorted()))
 
     /** Forma canónica para comparar configuraciones. */
     fun canonical(): String = toJson().toString()
 
     fun fingerprint(id: String) = fingerprints.firstOrNull { it.id == id }
 
+    /** Huellas de protección que existen en la biblioteca. */
+    fun protectionFingerprints() = protection.mapNotNull { fingerprint(it) }
+
     companion object {
-        fun fromJson(o: JSONObject) = Config(
-            lists = o.optJSONArray("lists").objects().map { BlockList.fromJson(it) },
-            fingerprints = o.optJSONArray("fingerprints").objects().map { Fingerprint.fromJson(it) },
-        )
+        fun fromJson(o: JSONObject): Config {
+            val rawLists = o.optJSONArray("lists").objects()
+            // Formato anterior: la protección era una lista fija con "locked": true.
+            val legacyProtection = rawLists.filter { it.optBoolean("locked", false) }
+                .flatMap { it.optJSONArray("fingerprints").strings() }
+            val protection = if (o.has("protection")) o.optJSONArray("protection").strings() else legacyProtection
+            val cfg = Config(
+                lists = rawLists.filter { !it.optBoolean("locked", false) }.map { BlockList.fromJson(it) },
+                fingerprints = o.optJSONArray("fingerprints").objects().map { Fingerprint.fromJson(it) },
+                protection = protection.toSet(),
+            )
+            return cfg.withoutLegacyAdminFingerprint()
+        }
 
-        const val PROTECTION_LIST_ID = "heimdall-protection"
+        /** Id de la huella fija que traían las primeras versiones. No coincidía con la pantalla real de One UI. */
+        const val LEGACY_ADMIN_FP = "device-admin-add"
 
-        /** Configuración inicial: la lista de autoprotección y una lista de ejemplo. */
+        /** Configuración inicial: una lista de ejemplo y ninguna huella. La del administrador se graba en el onboarding. */
         fun default() = Config(
             lists = listOf(
-                BlockList(
-                    id = PROTECTION_LIST_ID,
-                    name = "Protección de Heimdall",
-                    fingerprints = setOf("device-admin-add"),
-                    locked = true,
-                ),
                 BlockList(
                     id = "redes-sociales",
                     name = "Redes sociales",
@@ -127,15 +137,17 @@ data class Config(
                     schedules = listOf(Schedule(days = setOf(1, 2, 3, 4, 5), start = 8 * 60, end = 18 * 60)),
                 ),
             ),
-            fingerprints = listOf(
-                // Pantalla de confirmación para activar/desactivar administradores de dispositivo (AOSP).
-                Fingerprint(
-                    id = "device-admin-add",
-                    name = "Activar o desactivar administradores",
-                    pkg = "com.android.settings",
-                    activity = "com.android.settings.DeviceAdminAdd",
-                ),
-            ),
+        )
+    }
+
+    /** Quita la huella fija antigua de la biblioteca, de la protección y de las listas. */
+    private fun withoutLegacyAdminFingerprint(): Config {
+        val legacy = fingerprint(LEGACY_ADMIN_FP) ?: return copy(protection = protection - LEGACY_ADMIN_FP)
+        if (legacy.activity != "com.android.settings.DeviceAdminAdd" || legacy.viewIds.isNotEmpty()) return this
+        return Config(
+            lists = lists.map { it.copy(fingerprints = it.fingerprints - LEGACY_ADMIN_FP) },
+            fingerprints = fingerprints.filter { it.id != LEGACY_ADMIN_FP },
+            protection = protection - LEGACY_ADMIN_FP,
         )
     }
 }

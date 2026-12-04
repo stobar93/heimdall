@@ -27,7 +27,6 @@ const empty = (): BlockList => ({
   domains: [],
   fingerprints: [],
   schedules: [{ days: [1, 2, 3, 4, 5], start: 8 * 60, end: 18 * 60 }],
-  locked: false,
 });
 
 const toggle = <T,>(arr: T[], v: T) =>
@@ -121,85 +120,77 @@ export default function ListEditor({ id }: { id: string | null }) {
 
   return (
     <View>
-      <Title>
-        {draft.locked ? draft.name : original ? 'Editar lista' : 'Nueva lista'}
-      </Title>
-      {draft.locked ? (
-        <Small>
-          Esta lista protege a Heimdall. Está siempre activa y solo admite
-          añadir pantallas.
-        </Small>
-      ) : (
-        <Input
-          value={draft.name}
-          onChangeText={name => set({ name })}
-          placeholder="Nombre de la lista"
-        />
-      )}
-
-      {!draft.locked ? (
-        <>
-          <Card>
-            <Label>Apps ({draft.apps.length})</Label>
-            {draft.apps.map(p => (
-              <Row
-                key={p}
-                title={p}
-                right={
-                  <Chip
-                    label="Quitar"
-                    onPress={() =>
-                      set({ apps: draft.apps.filter(x => x !== p) })
-                    }
-                  />
-                }
-              />
-            ))}
-            <Button
-              kind="secondary"
-              title="Elegir apps instaladas"
-              onPress={() => setMode('apps')}
-            />
-          </Card>
-
-          <Card>
-            <Label>Sitios web ({draft.domains.length})</Label>
-            <View style={s.chips}>
-              {draft.domains.map(d => (
-                <Chip
-                  key={d}
-                  label={`${d}  ✕`}
-                  onPress={() =>
-                    set({ domains: draft.domains.filter(x => x !== d) })
-                  }
-                />
-              ))}
-            </View>
-            <Button
-              kind="secondary"
-              title="Añadir sitios"
-              onPress={() => setMode('sites')}
-            />
-            <Small>Se bloquean con NextDNS y también los subdominios.</Small>
-          </Card>
-        </>
-      ) : null}
+      <Title>{original ? 'Editar lista' : 'Nueva lista'}</Title>
+      <Input
+        value={draft.name}
+        onChangeText={name => set({ name })}
+        placeholder="Nombre de la lista"
+      />
 
       <Card>
-        <Label>Pantallas ({draft.fingerprints.length})</Label>
-        {config.fingerprints.map(f => (
+        <Label>Apps ({draft.apps.length})</Label>
+        {draft.apps.map(p => (
           <Row
-            key={f.id}
-            title={f.name}
-            subtitle={`${f.pkg} · ${f.activity.split('.').pop()}${
-              f.verified ? '' : ' · sin verificar'
-            }`}
-            right={<Check checked={draft.fingerprints.includes(f.id)} />}
-            onPress={() =>
-              set({ fingerprints: toggle(draft.fingerprints, f.id) })
+            key={p}
+            title={p}
+            right={
+              <Chip
+                label="Quitar"
+                onPress={() => set({ apps: draft.apps.filter(x => x !== p) })}
+              />
             }
           />
         ))}
+        <Button
+          kind="secondary"
+          title="Elegir apps instaladas"
+          onPress={() => setMode('apps')}
+        />
+      </Card>
+
+      <Card>
+        <Label>Sitios web ({draft.domains.length})</Label>
+        <View style={s.chips}>
+          {draft.domains.map(d => (
+            <Chip
+              key={d}
+              label={`${d}  ✕`}
+              onPress={() =>
+                set({ domains: draft.domains.filter(x => x !== d) })
+              }
+            />
+          ))}
+        </View>
+        <Button
+          kind="secondary"
+          title="Añadir sitios"
+          onPress={() => setMode('sites')}
+        />
+        <Small>Se bloquean con NextDNS y también los subdominios.</Small>
+      </Card>
+
+      <Card>
+        <Label>Pantallas ({draft.fingerprints.length})</Label>
+        {config.fingerprints
+          // Las pantallas que protegen a Heimdall no van en las listas: rigen con cualquier lista activa.
+          .filter(
+            f =>
+              !config.protection.includes(f.id) ||
+              draft.fingerprints.includes(f.id),
+          )
+          .map(f => (
+            <Row
+              key={f.id}
+              title={f.name}
+              subtitle={`${f.pkg} · ${f.activity.split('.').pop()}${
+                f.verified ? '' : ' · sin verificar'
+              }`}
+              right={<Check checked={draft.fingerprints.includes(f.id)} />}
+              onPress={() =>
+                set({ fingerprints: toggle(draft.fingerprints, f.id) })
+              }
+            />
+          ))}
         {draft.fingerprints
           .filter(fid => !fpById.has(fid))
           .map(fid => (
@@ -226,47 +217,45 @@ export default function ListEditor({ id }: { id: string | null }) {
         />
       </Card>
 
-      {!draft.locked ? (
-        <Card>
-          <Label>Horarios de bloqueo</Label>
-          {draft.schedules.map((sc, i) => (
-            <ScheduleEditor
-              key={i}
-              value={sc}
-              onChange={v =>
-                set({
-                  schedules: draft.schedules.map((x, j) => (j === i ? v : x)),
-                })
-              }
-              onRemove={() =>
-                set({ schedules: draft.schedules.filter((_, j) => j !== i) })
-              }
-            />
-          ))}
-          <Button
-            kind="secondary"
-            title="Añadir horario"
-            onPress={() =>
+      <Card>
+        <Label>Horarios de bloqueo</Label>
+        {draft.schedules.map((sc, i) => (
+          <ScheduleEditor
+            key={i}
+            value={sc}
+            onChange={v =>
               set({
-                schedules: [
-                  ...draft.schedules,
-                  { days: [1, 2, 3, 4, 5], start: 9 * 60, end: 17 * 60 },
-                ],
+                schedules: draft.schedules.map((x, j) => (j === i ? v : x)),
               })
             }
+            onRemove={() =>
+              set({ schedules: draft.schedules.filter((_, j) => j !== i) })
+            }
           />
-          {draft.schedules.length === 0 ? (
-            <Small color={t.warn}>Sin horarios la lista nunca bloquea.</Small>
-          ) : null}
-        </Card>
-      ) : null}
+        ))}
+        <Button
+          kind="secondary"
+          title="Añadir horario"
+          onPress={() =>
+            set({
+              schedules: [
+                ...draft.schedules,
+                { days: [1, 2, 3, 4, 5], start: 9 * 60, end: 17 * 60 },
+              ],
+            })
+          }
+        />
+        {draft.schedules.length === 0 ? (
+          <Small color={t.warn}>Sin horarios la lista nunca bloquea.</Small>
+        ) : null}
+      </Card>
 
       <Button
         title={saving ? 'Guardando…' : 'Guardar'}
         onPress={onSave}
         disabled={saving}
       />
-      {original && !draft.locked ? (
+      {original ? (
         <Button
           kind="danger"
           title="Borrar lista"

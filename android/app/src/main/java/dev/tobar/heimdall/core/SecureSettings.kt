@@ -44,7 +44,9 @@ object SecureSettings {
         val maintenance = Policy.inMaintenance(ctx)
         try {
             if (!maintenance) {
-                ensureAccessibility(ctx)
+                // Sin listas activas la protección descansa: se puede apagar la accesibilidad.
+                // El guardián la vuelve a encender al empezar la siguiente ventana.
+                if (Policy.protectionActive(ctx)) ensureAccessibility(ctx)
                 ensureAutoTime(ctx)
             }
             ensureDns(ctx, DnsProfiles.hostFor(ctx))

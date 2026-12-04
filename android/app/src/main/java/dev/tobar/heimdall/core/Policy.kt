@@ -7,7 +7,8 @@ import java.time.ZonedDateTime
 
 /**
  * Reglas de negocio: qué listas están activas ahora y cómo se aplican los cambios.
- * Endurecer es inmediato; relajar espera 24 h. La lista de autoprotección nunca se relaja.
+ * Endurecer es inmediato; relajar espera 24 h.
+ * Las protecciones de Heimdall no son una lista: rigen mientras haya alguna lista activa.
  */
 object Policy {
     const val RELAX_DELAY_MS = 24L * 60 * 60 * 1000
@@ -27,7 +28,7 @@ object Policy {
         val pending = store.pending()
         // Con la hora congelada (salto detectado) no se aplica ningún cambio que relaje.
         if (pending != null && now >= pending.applyAt && !frozen(ctx, now)) {
-            store.writeConfig(keepProtection(store.config(), pending.config))
+            store.writeConfig(pending.config)
             store.writePending(null)
             Store.get(ctx).editState { it.put(Store.NEXTDNS_SYNC_NEEDED, true) }
         }
@@ -43,8 +44,14 @@ object Policy {
         return cfg.lists.filter { isActive(it, t) }
     }
 
+    /**
+     * Las protecciones de Heimdall (pantallas protegidas y reactivar la accesibilidad) rigen
+     * solo mientras haya alguna lista activa. Sin ninguna, Heimdall se puede desactivar libremente.
+     */
+    fun protectionActive(ctx: Context, now: Long = System.currentTimeMillis()) =
+        activeLists(ctx, now).isNotEmpty()
+
     fun isActive(list: BlockList, t: ZonedDateTime): Boolean {
-        if (list.locked) return true
         val day = t.dayOfWeek.value
         val prevDay = if (day == 1) 7 else day - 1
         val minute = t.hour * 60 + t.minute
@@ -57,7 +64,6 @@ object Policy {
     /** Conjunto de minutos de la semana (0..10079) en que la lista está activa. */
     fun activeMinutes(list: BlockList): BooleanArray {
         val out = BooleanArray(7 * 1440)
-        if (list.locked) { out.fill(true); return out }
         for (s in list.schedules) for (d in s.days) {
             val base = (d - 1) * 1440
             if (s.start < s.end) for (m in s.start until s.end) out[base + m] = true
@@ -78,32 +84,18 @@ object Policy {
     fun save(ctx: Context, requested: Config, now: Long = System.currentTimeMillis()): SaveResult {
         val store = Store.get(ctx)
         val current = currentConfig(ctx, now)
-        val wanted = keepProtection(current, requested)
-        val merged = union(current, wanted)
+        val merged = union(current, requested)
         store.writeConfig(merged)
         store.editState { it.put(Store.NEXTDNS_SYNC_NEEDED, true) }
-        return if (merged.canonical() == wanted.canonical() || inMaintenance(ctx, now)) {
-            if (inMaintenance(ctx, now)) store.writeConfig(wanted)
+        return if (merged.canonical() == requested.canonical() || inMaintenance(ctx, now)) {
+            if (inMaintenance(ctx, now)) store.writeConfig(requested)
             store.writePending(null)
             SaveResult(true, null)
         } else {
             val at = now + RELAX_DELAY_MS
-            store.writePending(Store.Pending(at, wanted))
+            store.writePending(Store.Pending(at, requested))
             SaveResult(false, at)
         }
-    }
-
-    /** La lista de autoprotección conserva todo lo que ya tenía. */
-    private fun keepProtection(current: Config, requested: Config): Config {
-        val currentProt = current.lists.firstOrNull { it.locked } ?: return requested
-        val reqProt = requested.lists.firstOrNull { it.id == currentProt.id }
-        val prot = if (reqProt == null) currentProt else mergeList(currentProt, reqProt).copy(locked = true)
-        val lists = requested.lists.filter { it.id != currentProt.id } + prot
-        val neededFps = prot.fingerprints
-        val fps = requested.fingerprints + current.fingerprints.filter { f ->
-            f.id in neededFps && requested.fingerprints.none { it.id == f.id }
-        }
-        return requested.copy(lists = lists, fingerprints = fps)
     }
 
     fun union(a: Config, b: Config): Config {
@@ -121,7 +113,7 @@ object Policy {
             val old = a.fingerprint(f.id)
             if (old == null || sameScreen(old, f)) f else old
         } + a.fingerprints.filter { f -> b.fingerprints.none { it.id == f.id } }
-        return Config(lists, fps)
+        return Config(lists, fps, a.protection + b.protection)
     }
 
     private fun sameScreen(x: Fingerprint, y: Fingerprint) =
@@ -134,7 +126,6 @@ object Policy {
         domains = x.domains + y.domains,
         fingerprints = x.fingerprints + y.fingerprints,
         schedules = (x.schedules + y.schedules).distinct(),
-        locked = x.locked || y.locked,
     )
 
     /** Próximo instante (ms) en que cambia el conjunto de listas activas, para programar el guardián. */

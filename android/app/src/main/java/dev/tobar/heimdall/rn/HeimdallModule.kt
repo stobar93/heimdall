@@ -10,6 +10,7 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import dev.tobar.heimdall.core.AdminSetup
 import dev.tobar.heimdall.core.Config
 import dev.tobar.heimdall.core.DnsProfiles
 import dev.tobar.heimdall.core.Fingerprint
@@ -66,6 +67,8 @@ class HeimdallModule(private val ctx: ReactApplicationContext) : ReactContextBas
             .put("inMaintenance", Policy.inMaintenance(ctx, now))
             .put("frozen", Policy.frozen(ctx, now))
             .put("activeListIds", JSONArray(Policy.activeLists(ctx, now).map { it.id }))
+            .put("protectionActive", Policy.protectionActive(ctx, now))
+            .put("adminScreenSaved", AdminSetup.screenSaved(ctx))
             .put("pendingApplyAt", store.pending()?.applyAt ?: JSONObject.NULL)
             .put("needsVerification", store.bool(Store.NEEDS_VERIFICATION))
             .put("missingFingerprints", JSONArray(OsUpdates.missingActivities(ctx)))
@@ -238,12 +241,66 @@ class HeimdallModule(private val ctx: ReactApplicationContext) : ReactContextBas
         true
     }
 
-    /** Quita el administrador para poder desinstalar. Solo durante la pausa de emergencia. */
+    /** Quita el administrador para poder desinstalar. Solo sin listas activas o durante la pausa de emergencia. */
     @ReactMethod
     fun removeAdmin(promise: Promise) = guarded(promise) {
-        if (!Policy.inMaintenance(ctx)) throw IllegalStateException("Solo durante la pausa de emergencia")
-        ctx.getSystemService(DevicePolicyManager::class.java).removeActiveAdmin(AdminReceiver.component(ctx))
+        requireProtectionResting()
+        dpm().removeActiveAdmin(AdminReceiver.component(ctx))
         true
+    }
+
+    private fun dpm() = ctx.getSystemService(DevicePolicyManager::class.java)
+
+    private fun requireProtectionResting() {
+        if (Policy.protectionActive(ctx) && !Policy.inMaintenance(ctx)) {
+            throw IllegalStateException("Hay una lista activa: la protección de Heimdall no se puede quitar ahora")
+        }
+    }
+
+    // ---------- Administrador de dispositivo (onboarding) ----------
+
+    /**
+     * Abre la pantalla de Android para activar a Heimdall como administrador y graba su huella.
+     * La huella se guarda solo si la activación funciona (ver AdminSetup / AdminReceiver.onEnabled).
+     * Con reactivate = true primero quita el administrador actual (solo con la protección en reposo).
+     */
+    @ReactMethod
+    fun activateAdmin(reactivate: Boolean, promise: Promise) = background(promise) {
+        if (!SecureSettings.isAccessibilityEnabled(ctx)) {
+            throw IllegalStateException("Activa primero el servicio de accesibilidad: es el que graba la pantalla")
+        }
+        val admin = AdminReceiver.component(ctx)
+        if (dpm().isAdminActive(admin)) {
+            if (!reactivate) throw IllegalStateException("Heimdall ya es administrador")
+            requireProtectionResting()
+            dpm().removeActiveAdmin(admin)
+            var waited = 0
+            while (dpm().isAdminActive(admin) && waited < 3_000) { Thread.sleep(100); waited += 100 }
+        }
+        // ACTION_ADD_DEVICE_ADMIN no se puede abrir como tarea nueva: hace falta la actividad actual.
+        val activity = ctx.currentActivity ?: throw IllegalStateException("Abre Heimdall e inténtalo de nuevo")
+        val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+            .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
+            .putExtra(
+                DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                "Mientras haya una lista activa, Android no dejará desinstalar Heimdall.",
+            )
+        AdminSetup.begin()
+        activity.runOnUiThread {
+            try {
+                activity.startActivity(intent)
+            } catch (e: Exception) {
+                AdminSetup.cancel()
+            }
+        }
+        true
+    }
+
+    /** Al volver a Heimdall: si no se activó, se descarta lo grabado. */
+    @ReactMethod
+    fun endAdminSetup(promise: Promise) = guarded(promise) {
+        AdminSetup.cancel()
+        AdminSetup.screenSaved(ctx)
     }
 
     // ---------- Ajustes del sistema ----------

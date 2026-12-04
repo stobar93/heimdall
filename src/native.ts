@@ -32,6 +32,8 @@ type Raw = {
   enterEmergency(phrase: string): Promise<string>;
   endMaintenance(): Promise<boolean>;
   removeAdmin(): Promise<boolean>;
+  activateAdmin(reactivate: boolean): Promise<boolean>;
+  endAdminSetup(): Promise<boolean>;
   openBatterySettings(): Promise<boolean>;
   openAccessibilitySettings(): Promise<boolean>;
 };
@@ -76,6 +78,8 @@ export const Heimdall = {
     JSON.parse(await raw.enterEmergency(phrase)),
   endMaintenance: () => raw.endMaintenance(),
   removeAdmin: () => raw.removeAdmin(),
+  activateAdmin: (reactivate = false) => raw.activateAdmin(reactivate),
+  endAdminSetup: () => raw.endAdminSetup(),
   openBatterySettings: () => raw.openBatterySettings(),
   openAccessibilitySettings: () => raw.openAccessibilitySettings(),
 };
