@@ -51,12 +51,64 @@ function Screen({ route }: { route: Route }) {
   }
 }
 
-const TABS: { id: Tab; label: string; glyph: string }[] = [
-  { id: 'today', label: 'Hoy', glyph: '◉' },
-  { id: 'sessions', label: 'Sesiones', glyph: '◷' },
-  { id: 'lists', label: 'Listas', glyph: '☰' },
-  { id: 'settings', label: 'Ajustes', glyph: '⚙' },
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'today', label: 'Hoy' },
+  { id: 'sessions', label: 'Sesiones' },
+  { id: 'lists', label: 'Listas' },
+  { id: 'settings', label: 'Ajustes' },
 ];
+
+/**
+ * Íconos dibujados con vistas, todos en la misma caja de 22 × 22: los caracteres Unicode
+ * caen en fuentes distintas según el teléfono y se ven de tamaños diferentes.
+ */
+function TabIcon({ id, color }: { id: Tab; color: string }) {
+  switch (id) {
+    case 'today':
+      // Sol: anillo con el centro lleno.
+      return (
+        <View style={icon.box}>
+          <View style={[icon.ring, { borderColor: color }]}>
+            <View style={[icon.dot, { backgroundColor: color }]} />
+          </View>
+        </View>
+      );
+    case 'sessions':
+      // Reloj: anillo con dos manecillas.
+      return (
+        <View style={icon.box}>
+          <View style={[icon.ring, { borderColor: color }]}>
+            <View style={[icon.hourHand, { backgroundColor: color }]} />
+            <View style={[icon.minuteHand, { backgroundColor: color }]} />
+          </View>
+        </View>
+      );
+    case 'lists':
+      // Lista: tres renglones con viñeta.
+      return (
+        <View style={[icon.box, icon.rows]}>
+          {[0, 1, 2].map(i => (
+            <View key={i} style={icon.row}>
+              <View style={[icon.bullet, { backgroundColor: color }]} />
+              <View style={[icon.line, { backgroundColor: color }]} />
+            </View>
+          ))}
+        </View>
+      );
+    case 'settings':
+      // Ajustes: tres deslizadores con su perilla.
+      return (
+        <View style={[icon.box, icon.rows]}>
+          {[5, 13, 8].map((x, i) => (
+            <View key={i} style={icon.slider}>
+              <View style={[icon.track, { backgroundColor: color }]} />
+              <View style={[icon.knob, { left: x, backgroundColor: color }]} />
+            </View>
+          ))}
+        </View>
+      );
+  }
+}
 
 const ROOT: Record<Tab, Route> = {
   today: { name: 'today' },
@@ -123,9 +175,7 @@ function TabBar({
             accessibilityLabel={x.label}
             style={styles.tab}
           >
-            <Text style={[styles.glyph, { color: on ? t.accent : t.muted }]}>
-              {x.glyph}
-            </Text>
+            <TabIcon id={x.id} color={on ? t.accent : t.muted} />
             <Text
               style={[
                 styles.tabLabel,
@@ -282,6 +332,46 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 8, minHeight: 56 },
-  glyph: { fontSize: 18, lineHeight: 22 },
   tabLabel: { fontSize: 12, marginTop: 2 },
+});
+
+const icon = StyleSheet.create({
+  box: {
+    width: 22,
+    height: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ring: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  hourHand: {
+    position: 'absolute',
+    width: 2,
+    height: 6,
+    borderRadius: 1,
+    left: 7,
+    top: 2,
+  },
+  minuteHand: {
+    position: 'absolute',
+    width: 6,
+    height: 2,
+    borderRadius: 1,
+    left: 7,
+    top: 7,
+  },
+  rows: { justifyContent: 'space-between', paddingVertical: 3 },
+  row: { flexDirection: 'row', alignItems: 'center', width: 20 },
+  bullet: { width: 3, height: 3, borderRadius: 1.5, marginRight: 3 },
+  line: { flex: 1, height: 2, borderRadius: 1 },
+  slider: { width: 20, height: 4, justifyContent: 'center' },
+  track: { height: 2, borderRadius: 1 },
+  knob: { position: 'absolute', width: 4, height: 4, borderRadius: 2, top: 0 },
 });

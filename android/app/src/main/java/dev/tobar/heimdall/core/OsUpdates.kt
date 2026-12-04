@@ -26,7 +26,11 @@ object OsUpdates {
         markUnverified(ctx)
         val missing = missingActivities(ctx)
         store.editState { it.put(Store.NEEDS_VERIFICATION, true) }
-        val extra = if (missing.isEmpty()) "" else " ${missing.size} pantalla(s) ya no existen y hay que volver a grabarlas."
+        val extra = when (missing.size) {
+            0 -> ""
+            1 -> " 1 pantalla ya no existe y hay que volver a grabarla."
+            else -> " ${missing.size} pantallas ya no existen y hay que volver a grabarlas."
+        }
         Notifier.alert(
             ctx, Notifier.ID_OS_UPDATE, "El sistema se actualizó",
             "Revisa las huellas de pantalla en Heimdall. Las anteriores siguen activas mientras tanto.$extra",

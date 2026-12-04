@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { useData } from '../data';
+import { count } from '../format';
 import { useNav } from '../nav';
 import { useSetup } from '../onboarding/useSetup';
 import { Card, Label, Row, Small, Title, useTheme } from '../ui';
@@ -42,7 +43,11 @@ export default function Settings() {
       <Card>
         <Row
           title="Huellas de pantalla"
-          subtitle={`${config.fingerprints.length} grabadas · se usan en listas y en la protección`}
+          subtitle={`${count(
+            config.fingerprints.length,
+            'grabada',
+            'grabadas',
+          )} · se usan en listas y en la protección`}
           onPress={() => nav.push({ name: 'fingerprints' })}
         />
         <Row

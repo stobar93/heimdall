@@ -1,7 +1,7 @@
 import React from 'react';
 import { Alert, View } from 'react-native';
 import { useData } from '../data';
-import { dateTime } from '../format';
+import { count, dateTime } from '../format';
 import { Heimdall } from '../native';
 import { useNav } from '../nav';
 import { Button, Card, Label, Small, Title, useTheme } from '../ui';
@@ -88,7 +88,7 @@ export default function Fingerprints() {
             <Small>{f.activity}</Small>
             <Small>
               {f.viewIds.length
-                ? `${f.viewIds.length} ids de vistas`
+                ? count(f.viewIds.length, 'id de vista', 'ids de vistas')
                 : 'Solo activity'}
             </Small>
             <Small>

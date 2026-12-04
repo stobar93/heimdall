@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, AppState, View } from 'react-native';
 import { useData } from '../data';
+import { count } from '../format';
 import { Heimdall } from '../native';
 import { useNav } from '../nav';
 import type { Capture, InstalledApp } from '../types';
@@ -177,9 +178,11 @@ export default function Recorder({
         <Row
           key={`${c.activity}-${i}`}
           title={`${c.appLabel} · ${c.activity.split('.').pop()}`}
-          subtitle={`${c.activity}\n${c.viewIds.length} ids de vistas${
-            c.generic ? ' · activity genérica' : ''
-          }`}
+          subtitle={`${c.activity}\n${count(
+            c.viewIds.length,
+            'id de vista',
+            'ids de vistas',
+          )}${c.generic ? ' · activity genérica' : ''}`}
           right={<Check checked={chosen === i} />}
           onPress={() => {
             setChosen(i);

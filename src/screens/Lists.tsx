@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { useData } from '../data';
+import { count, listSummary } from '../format';
 import { useNav } from '../nav';
 import { Button, Card, Row, Small, Title, useTheme } from '../ui';
 
@@ -30,9 +31,9 @@ export default function Lists() {
             <Row
               key={l.id}
               title={`${active.has(l.id) ? '● ' : ''}${l.name}`}
-              subtitle={`${l.apps.length} apps · ${l.domains.length} sitios · ${
-                l.fingerprints.length
-              } pantallas · ${uses ? `${uses} sesiones` : 'sin sesiones'}`}
+              subtitle={`${listSummary(l)} · ${
+                uses ? count(uses, 'sesión', 'sesiones') : 'sin sesiones'
+              }`}
               onPress={() => nav.push({ name: 'list', id: l.id })}
             />
           );

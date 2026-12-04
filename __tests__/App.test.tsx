@@ -3,7 +3,13 @@
  */
 
 import { normalizeDomain } from '../src/catalog';
-import { describeSchedule, hhmm, parseHhmm } from '../src/format';
+import {
+  count,
+  describeSchedule,
+  hhmm,
+  listSummary,
+  parseHhmm,
+} from '../src/format';
 
 test('normaliza dominios escritos a mano', () => {
   expect(normalizeDomain('https://www.Instagram.com/explore')).toBe(
@@ -21,4 +27,12 @@ test('horas HH:MM', () => {
   expect(describeSchedule({ days: [5, 1, 2], start: 480, end: 1080 })).toBe(
     'L M V · 08:00–18:00',
   );
+});
+
+test('singular y plural en los conteos', () => {
+  expect(count(1, 'sesión', 'sesiones')).toBe('1 sesión');
+  expect(count(0, 'sesión', 'sesiones')).toBe('0 sesiones');
+  expect(
+    listSummary({ apps: ['a'], domains: ['x', 'y'], fingerprints: [] }),
+  ).toBe('1 app · 2 sitios · 0 pantallas');
 });
