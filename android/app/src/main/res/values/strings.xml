@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Heimdall</string>
+    <string name="a11y_description">Bloquea las apps y pantallas de tus listas de Heimdall según sus horarios. Solo usa el paquete, la activity y los ids de vistas; nunca lee textos.</string>
+</resources>
