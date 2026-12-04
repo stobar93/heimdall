@@ -1,0 +1,212 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, AppState, View } from 'react-native';
+import { useData } from '../data';
+import { Heimdall } from '../native';
+import { useNav } from '../nav';
+import type { Capture, InstalledApp } from '../types';
+import {
+  Button,
+  Card,
+  Check,
+  Input,
+  Label,
+  Row,
+  Small,
+  Title,
+  useTheme,
+} from '../ui';
+
+/**
+ * Asistente de huellas: abre la app elegida, el usuario navega hasta la pantalla y vuelve a Heimdall.
+ * Se guardan paquete, activity e ids de vistas. Nunca textos.
+ */
+export default function Recorder({
+  onSaved,
+  replaceId,
+}: {
+  onSaved?: (id: string) => void;
+  replaceId?: string;
+}) {
+  const t = useTheme();
+  const nav = useNav();
+  const { config, refresh } = useData();
+  const [apps, setApps] = useState<InstalledApp[]>([]);
+  const [q, setQ] = useState('');
+  const [recording, setRecording] = useState(false);
+  const [captures, setCaptures] = useState<Capture[]>([]);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [name, setName] = useState('');
+  const [useIds, setUseIds] = useState(true);
+
+  const old = replaceId
+    ? config?.fingerprints.find(f => f.id === replaceId)
+    : undefined;
+
+  useEffect(() => {
+    Heimdall.installedApps()
+      .then(setApps)
+      .catch(() => {});
+    if (old) {
+      setName(old.name);
+    }
+  }, [old]);
+
+  const loadCaptures = useCallback(async () => {
+    const c = await Heimdall.captures();
+    setCaptures(c);
+    if (c.length) {
+      setChosen(0);
+      setUseIds(c[0].generic);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!recording) {
+      return;
+    }
+    const sub = AppState.addEventListener('change', st => {
+      if (st === 'active') {
+        loadCaptures();
+      }
+    });
+    return () => sub.remove();
+  }, [recording, loadCaptures]);
+
+  const shown = useMemo(() => {
+    const n = q.trim().toLowerCase();
+    return apps.filter(
+      a => !n || a.label.toLowerCase().includes(n) || a.pkg.includes(n),
+    );
+  }, [apps, q]);
+
+  const start = async (pkg: string) => {
+    try {
+      setCaptures([]);
+      setChosen(null);
+      setRecording(true);
+      await Heimdall.startRecording(pkg);
+    } catch (e) {
+      setRecording(false);
+      Alert.alert('No se pudo empezar', String((e as Error).message ?? e));
+    }
+  };
+
+  const save = async () => {
+    if (chosen === null || !config) {
+      return;
+    }
+    const c = captures[chosen];
+    try {
+      await Heimdall.stopRecording();
+      const id = await Heimdall.addFingerprint(
+        name || c.activity.split('.').pop() || 'Pantalla',
+        c,
+        useIds,
+      );
+      if (old) {
+        // La huella nueva sustituye a la vieja en todas las listas. Quitar la vieja espera 24 h.
+        const fresh = await Heimdall.config();
+        await Heimdall.save({
+          lists: fresh.lists.map(l =>
+            l.fingerprints.includes(old.id)
+              ? {
+                  ...l,
+                  fingerprints: [
+                    ...l.fingerprints.filter(x => x !== old.id),
+                    id,
+                  ],
+                }
+              : l,
+          ),
+          fingerprints: fresh.fingerprints.filter(f => f.id !== old.id),
+        });
+      }
+      await refresh();
+      onSaved?.(id);
+      nav.pop();
+    } catch (e) {
+      Alert.alert('No se pudo guardar', String((e as Error).message ?? e));
+    }
+  };
+
+  const cancel = async () => {
+    await Heimdall.stopRecording().catch(() => {});
+    nav.pop();
+  };
+
+  if (!recording) {
+    return (
+      <View>
+        <Title>
+          {old ? `Volver a grabar: ${old.name}` : 'Grabar una pantalla'}
+        </Title>
+        <Small>
+          Elige la app. Se abrirá; ve hasta la pantalla que quieres bloquear y
+          vuelve a Heimdall desde Recientes. Para pantallas de Ajustes elige
+          «Ajustes».
+        </Small>
+        <Input value={q} onChangeText={setQ} placeholder="Buscar app" />
+        {shown.map(a => (
+          <Row
+            key={a.pkg}
+            title={a.label}
+            subtitle={a.pkg}
+            onPress={() => start(a.pkg)}
+          />
+        ))}
+        <Button kind="secondary" title="Cancelar" onPress={cancel} />
+      </View>
+    );
+  }
+
+  return (
+    <View>
+      <Title>Pantallas vistas</Title>
+      {captures.length === 0 ? (
+        <Small>
+          Aún no hay pantallas. Navega en la app hasta la pantalla y vuelve
+          aquí. Si no aparece nada, comprueba que el servicio de accesibilidad
+          está activo.
+        </Small>
+      ) : null}
+      {captures.map((c, i) => (
+        <Row
+          key={`${c.activity}-${i}`}
+          title={`${c.appLabel} · ${c.activity.split('.').pop()}`}
+          subtitle={`${c.activity}\n${c.viewIds.length} ids de vistas${
+            c.generic ? ' · activity genérica' : ''
+          }`}
+          right={<Check checked={chosen === i} />}
+          onPress={() => {
+            setChosen(i);
+            setUseIds(c.generic);
+          }}
+        />
+      ))}
+      <Button kind="secondary" title="Actualizar" onPress={loadCaptures} />
+      {chosen !== null ? (
+        <Card style={{ marginTop: 12 }}>
+          <Label>Guardar huella</Label>
+          <Input
+            value={name}
+            onChangeText={setName}
+            placeholder="Nombre (p. ej. Info de Heimdall)"
+          />
+          <Row
+            title="Usar también los ids de vistas"
+            subtitle="Necesario si la activity aloja muchas pantallas (Ajustes de One UI). Más preciso, pero puede requerir regrabar tras actualizar."
+            right={<Check checked={useIds} />}
+            onPress={() => setUseIds(v => !v)}
+          />
+          {useIds && captures[chosen].viewIds.length === 0 ? (
+            <Small color={t.warn}>
+              Esta pantalla no tiene ids de vistas; se usará solo la activity.
+            </Small>
+          ) : null}
+          <Button title="Guardar" onPress={save} />
+        </Card>
+      ) : null}
+      <Button kind="secondary" title="Cancelar" onPress={cancel} />
+    </View>
+  );
+}
