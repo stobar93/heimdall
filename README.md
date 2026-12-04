@@ -42,7 +42,7 @@ En el teléfono: desactiva **Bloqueador automático** (Ajustes › Seguridad y p
 la Depuración USB. Luego:
 
 ```sh
-PKG=io.github.stobar93.heimdall
+PKG=dev.tobar.heimdall
 adb install -r app-release.apk
 adb shell pm grant $PKG android.permission.WRITE_SECURE_SETTINGS
 adb shell dpm set-active-admin $PKG/.service.AdminReceiver
@@ -79,6 +79,6 @@ Heimdall › Emergencia › escribe las 12 palabras › "Quitar administrador" �
 ## Estructura
 
 - `App.tsx`, `src/` – interfaz (pantallas en `src/screens`, puente en `src/native.ts`).
-- `android/app/src/main/java/io/github/stobar93/heimdall/core` – reglas, almacenamiento, huellas, NextDNS, frase.
+- `android/app/src/main/java/dev/tobar/heimdall/core` – reglas, almacenamiento, huellas, NextDNS, frase.
 - `.../service` – accesibilidad, guardián, arranque, administrador.
 - `.../rn` – módulo nativo `Heimdall` expuesto a React Native.

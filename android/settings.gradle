@@ -1,6 +1,6 @@
 pluginManagement { includeBuild("../node_modules/@react-native/gradle-plugin") }
 plugins { id("com.facebook.react.settings") }
 extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
-rootProject.name = 'io.github.stobar93.heimdall'
+rootProject.name = 'dev.tobar.heimdall'
 include ':app'
 includeBuild('../node_modules/@react-native/gradle-plugin')

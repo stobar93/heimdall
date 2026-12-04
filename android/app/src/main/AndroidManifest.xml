@@ -12,7 +12,7 @@
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
-    <!-- Se concede por adb: adb shell pm grant io.github.stobar93.heimdall android.permission.WRITE_SECURE_SETTINGS -->
+    <!-- Se concede por adb: adb shell pm grant dev.tobar.heimdall android.permission.WRITE_SECURE_SETTINGS -->
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />

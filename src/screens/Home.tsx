@@ -1,9 +1,12 @@
-import React from 'react';
-import { Alert, PermissionsAndroid, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { Alert, Text, useWindowDimensions, View } from 'react-native';
 import { useData } from '../data';
 import { dateTime, describeSchedule } from '../format';
 import { Heimdall } from '../native';
 import { useNav } from '../nav';
+import { Bifrost } from '../onboarding/Bifrost';
+import { nextPending } from '../onboarding/steps';
+import { useSetup } from '../onboarding/useSetup';
 import {
   Banner,
   Button,
@@ -15,7 +18,58 @@ import {
   useTheme,
 } from '../ui';
 
-const PKG = 'io.github.stobar93.heimdall';
+// El camino al Bifröst se abre solo una vez por arranque, mientras no exista la frase (primer uso).
+let autoOpened = false;
+
+/** Progreso de la configuración: el puente con sus franjas y el siguiente hito. Desaparece al completarlo. */
+function SetupCard() {
+  const t = useTheme();
+  const nav = useNav();
+  const { width } = useWindowDimensions();
+  const { steps } = useSetup();
+  const firstRun = steps ? !steps[0].done : false;
+
+  useEffect(() => {
+    if (firstRun && !autoOpened) {
+      autoOpened = true;
+      nav.push({ name: 'onboarding' });
+    }
+  }, [firstRun, nav]);
+
+  if (!steps) {
+    return null;
+  }
+  const next = nextPending(steps);
+  if (next === -1) {
+    return null;
+  }
+  const done = steps.filter(st => st.done).length;
+  return (
+    <Card>
+      <View style={{ alignItems: 'center', marginBottom: 8 }}>
+        <Bifrost
+          lit={steps.map(st => st.done)}
+          width={Math.min(width - 64, 260)}
+        />
+      </View>
+      <Label>El camino al Bifröst</Label>
+      <Small>
+        {done} de {steps.length} hitos. Sigue: {steps[next].title.toLowerCase()}
+        .
+      </Small>
+      <View style={{ height: 8 }} />
+      <Button
+        title={done ? 'Continuar el camino' : 'Empezar'}
+        onPress={() => nav.push({ name: 'onboarding' })}
+      />
+      {steps[next].id === 'phrase' ? null : (
+        <Text style={{ color: t.muted, fontSize: 12, marginTop: 4 }}>
+          Sin la configuración completa, Heimdall no puede proteger el bloqueo.
+        </Text>
+      )}
+    </Card>
+  );
+}
 
 export default function Home() {
   const t = useTheme();
@@ -33,34 +87,6 @@ export default function Home() {
   }
   if (!status || !config) {
     return <Small>Cargando…</Small>;
-  }
-
-  const missing: { title: string; how: string; action?: () => void }[] = [];
-  if (!status.writeSecureSettings) {
-    missing.push({
-      title: 'Permiso para restablecer ajustes',
-      how: `Desde el PC: adb shell pm grant ${PKG} android.permission.WRITE_SECURE_SETTINGS`,
-    });
-  }
-  if (!status.accessibility) {
-    missing.push({
-      title: 'Servicio de accesibilidad',
-      how: 'Actívalo en Ajustes > Accesibilidad > Aplicaciones instaladas > Heimdall. Con el permiso anterior se reactiva solo.',
-      action: () => Heimdall.openAccessibilitySettings(),
-    });
-  }
-  if (!status.deviceAdmin) {
-    missing.push({
-      title: 'Administrador de dispositivo (impide desinstalar)',
-      how: `Desde el PC: adb shell dpm set-active-admin ${PKG}/.service.AdminReceiver`,
-    });
-  }
-  if (!status.batteryUnrestricted) {
-    missing.push({
-      title: 'Batería sin restricciones',
-      how: 'Evita que One UI duerma al guardián. Añade también Heimdall a "Apps que nunca se suspenden".',
-      action: () => Heimdall.openBatterySettings(),
-    });
   }
 
   const active = new Set(status.activeListIds);
@@ -95,49 +121,7 @@ export default function Home() {
       {status.nextdnsLastError ? (
         <Banner color={t.danger} text={`NextDNS: ${status.nextdnsLastError}`} />
       ) : null}
-      {!status.hasPhrase ? (
-        <Card>
-          <Label>Crea tu frase de emergencia</Label>
-          <Small>
-            12 palabras para pausar Heimdall 30 minutos sin conexión. Anótala en
-            papel.
-          </Small>
-          <Button
-            title="Crear frase"
-            onPress={() => nav.push({ name: 'phrase' })}
-          />
-        </Card>
-      ) : null}
-
-      {missing.length ? (
-        <Card>
-          <Label>Falta configurar</Label>
-          {missing.map(m => (
-            <View key={m.title} style={{ marginBottom: 10 }}>
-              <Text style={{ color: t.danger, fontWeight: '600' }}>
-                {m.title}
-              </Text>
-              <Small>{m.how}</Small>
-              {m.action ? (
-                <Button
-                  kind="secondary"
-                  title="Abrir ajustes"
-                  onPress={m.action}
-                />
-              ) : null}
-            </View>
-          ))}
-          <Button
-            kind="secondary"
-            title="Permitir notificaciones"
-            onPress={() =>
-              PermissionsAndroid.request(
-                'android.permission.POST_NOTIFICATIONS',
-              )
-            }
-          />
-        </Card>
-      ) : null}
+      <SetupCard />
 
       {pending ? (
         <Card>

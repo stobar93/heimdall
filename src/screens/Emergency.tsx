@@ -5,7 +5,7 @@ import { dateTime } from '../format';
 import { Heimdall } from '../native';
 import { useNav } from '../nav';
 import { Button, Card, Input, Label, Small, Title, useTheme } from '../ui';
-import { PhraseWords } from './PhraseSetup';
+import { PhraseWords } from './PhraseWords';
 
 export default function Emergency() {
   const t = useTheme();
