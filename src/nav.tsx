@@ -11,7 +11,7 @@ export type Route =
     }
   | { name: 'nextdns' }
   | { name: 'emergency' }
-  | { name: 'phrase' };
+  | { name: 'onboarding' };
 
 export type Nav = { push: (r: Route) => void; pop: () => void };
 

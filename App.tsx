@@ -16,7 +16,7 @@ import Fingerprints from './src/screens/Fingerprints';
 import Recorder from './src/screens/Recorder';
 import NextDns from './src/screens/NextDns';
 import Emergency from './src/screens/Emergency';
-import PhraseSetup from './src/screens/PhraseSetup';
+import Onboarding from './src/screens/Onboarding';
 
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
@@ -32,8 +32,8 @@ function Screen({ route }: { route: Route }) {
       return <NextDns />;
     case 'emergency':
       return <Emergency />;
-    case 'phrase':
-      return <PhraseSetup />;
+    case 'onboarding':
+      return <Onboarding />;
   }
 }
 
