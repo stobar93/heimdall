@@ -25,7 +25,6 @@ data class BlockList(
     val apps: Set<String> = emptySet(),
     val domains: Set<String> = emptySet(),
     val fingerprints: Set<String> = emptySet(),
-    val schedules: List<Schedule> = emptyList(),
 ) {
     fun toJson() = JSONObject()
         .put("id", id)
@@ -33,7 +32,6 @@ data class BlockList(
         .put("apps", JSONArray(apps.sorted()))
         .put("domains", JSONArray(domains.sorted()))
         .put("fingerprints", JSONArray(fingerprints.sorted()))
-        .put("schedules", JSONArray(schedules.map { it.toJson() }))
 
     companion object {
         fun fromJson(o: JSONObject) = BlockList(
@@ -42,8 +40,55 @@ data class BlockList(
             apps = o.optJSONArray("apps").strings().toSet(),
             domains = o.optJSONArray("domains").strings().map { it.lowercase().trim() }.filter { it.isNotEmpty() }.toSet(),
             fingerprints = o.optJSONArray("fingerprints").strings().toSet(),
-            schedules = o.optJSONArray("schedules").objects().map { Schedule.fromJson(it) },
         )
+    }
+}
+
+/**
+ * Sesión: activa una o varias listas de la biblioteca durante una ventana de tiempo.
+ * ONCE: una sola vez, de start a end (epoch ms, redondeados al minuto).
+ * RECURRING: cada semana según sus horarios.
+ */
+data class Session(
+    val id: String,
+    val name: String,
+    val listIds: Set<String>,
+    val kind: String,
+    val schedules: List<Schedule> = emptyList(),
+    val start: Long = 0L,
+    val end: Long = 0L,
+) {
+    val once get() = kind == ONCE
+
+    fun toJson() = JSONObject()
+        .put("id", id)
+        .put("name", name)
+        .put("listIds", JSONArray(listIds.sorted()))
+        .put("kind", kind)
+        .put("schedules", JSONArray(schedules.map { it.toJson() }))
+        .put("start", start)
+        .put("end", end)
+
+    companion object {
+        const val ONCE = "once"
+        const val RECURRING = "recurring"
+        private const val MINUTE = 60_000L
+
+        fun fromJson(o: JSONObject): Session {
+            val kind = if (o.optString("kind") == ONCE) ONCE else RECURRING
+            val start = o.optLong("start", 0L)
+            val end = o.optLong("end", 0L)
+            return Session(
+                id = o.getString("id"),
+                name = o.optString("name", ""),
+                listIds = o.optJSONArray("listIds").strings().toSet(),
+                kind = kind,
+                schedules = if (kind == RECURRING) o.optJSONArray("schedules").objects().map { Schedule.fromJson(it) } else emptyList(),
+                // Al minuto: el guardián revisa los cambios de ventana minuto a minuto.
+                start = if (kind == ONCE) start / MINUTE * MINUTE else 0L,
+                end = if (kind == ONCE) (end + MINUTE - 1) / MINUTE * MINUTE else 0L,
+            )
+        }
     }
 }
 
@@ -88,9 +133,11 @@ data class Config(
     val lists: List<BlockList> = emptyList(),
     val fingerprints: List<Fingerprint> = emptyList(),
     val protection: Set<String> = emptySet(),
+    val sessions: List<Session> = emptyList(),
 ) {
     fun toJson() = JSONObject()
         .put("lists", JSONArray(lists.sortedBy { it.id }.map { it.toJson() }))
+        .put("sessions", JSONArray(sessions.sortedBy { it.id }.map { it.toJson() }))
         .put("fingerprints", JSONArray(fingerprints.sortedBy { it.id }.map { it.toJson() }))
         .put("protection", JSONArray(protection.sorted()))
 
@@ -98,6 +145,10 @@ data class Config(
     fun canonical(): String = toJson().toString()
 
     fun fingerprint(id: String) = fingerprints.firstOrNull { it.id == id }
+
+    fun list(id: String) = lists.firstOrNull { it.id == id }
+
+    fun session(id: String) = sessions.firstOrNull { it.id == id }
 
     /** Huellas de protección que existen en la biblioteca. */
     fun protectionFingerprints() = protection.mapNotNull { fingerprint(it) }
@@ -109,10 +160,25 @@ data class Config(
             val legacyProtection = rawLists.filter { it.optBoolean("locked", false) }
                 .flatMap { it.optJSONArray("fingerprints").strings() }
             val protection = if (o.has("protection")) o.optJSONArray("protection").strings() else legacyProtection
+            val plain = rawLists.filter { !it.optBoolean("locked", false) }
+            // Formato anterior: cada lista traía sus horarios. Pasan a ser una sesión recurrente por lista.
+            val sessions = if (o.has("sessions")) o.optJSONArray("sessions").objects().map { Session.fromJson(it) }
+            else plain.mapNotNull { l ->
+                val schedules = l.optJSONArray("schedules").objects().map { Schedule.fromJson(it) }
+                if (schedules.isEmpty()) null
+                else Session(
+                    id = "ses-" + l.getString("id"),
+                    name = l.optString("name", ""),
+                    listIds = setOf(l.getString("id")),
+                    kind = Session.RECURRING,
+                    schedules = schedules,
+                )
+            }
             val cfg = Config(
-                lists = rawLists.filter { !it.optBoolean("locked", false) }.map { BlockList.fromJson(it) },
+                lists = plain.map { BlockList.fromJson(it) },
                 fingerprints = o.optJSONArray("fingerprints").objects().map { Fingerprint.fromJson(it) },
                 protection = protection.toSet(),
+                sessions = sessions,
             )
             return cfg.withoutLegacyAdminFingerprint()
         }
@@ -134,6 +200,14 @@ data class Config(
                         "instagram.com", "cdninstagram.com", "facebook.com", "fbcdn.net",
                         "amazon.com", "temu.com",
                     ),
+                ),
+            ),
+            sessions = listOf(
+                Session(
+                    id = "ses-laboral",
+                    name = "Horario laboral",
+                    listIds = setOf("redes-sociales"),
+                    kind = Session.RECURRING,
                     schedules = listOf(Schedule(days = setOf(1, 2, 3, 4, 5), start = 8 * 60, end = 18 * 60)),
                 ),
             ),
@@ -144,7 +218,7 @@ data class Config(
     private fun withoutLegacyAdminFingerprint(): Config {
         val legacy = fingerprint(LEGACY_ADMIN_FP) ?: return copy(protection = protection - LEGACY_ADMIN_FP)
         if (legacy.activity != "com.android.settings.DeviceAdminAdd" || legacy.viewIds.isNotEmpty()) return this
-        return Config(
+        return copy(
             lists = lists.map { it.copy(fingerprints = it.fingerprints - LEGACY_ADMIN_FP) },
             fingerprints = fingerprints.filter { it.id != LEGACY_ADMIN_FP },
             protection = protection - LEGACY_ADMIN_FP,

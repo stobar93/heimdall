@@ -67,6 +67,7 @@ class HeimdallModule(private val ctx: ReactApplicationContext) : ReactContextBas
             .put("inMaintenance", Policy.inMaintenance(ctx, now))
             .put("frozen", Policy.frozen(ctx, now))
             .put("activeListIds", JSONArray(Policy.activeLists(ctx, now).map { it.id }))
+            .put("activeSessionIds", JSONArray(Policy.activeSessions(Policy.currentConfig(ctx, now), now).map { it.id }))
             .put("protectionActive", Policy.protectionActive(ctx, now))
             .put("adminScreenSaved", AdminSetup.screenSaved(ctx))
             .put("pendingApplyAt", store.pending()?.applyAt ?: JSONObject.NULL)

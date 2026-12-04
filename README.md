@@ -6,9 +6,12 @@ bloquea y protege está en Kotlin.
 
 ## Cómo funciona
 
-- **Listas de bloqueo.** Cada lista tiene apps (elegidas de las instaladas), sitios web (catálogo o dominio escrito),
-  pantallas (huellas) y sus propios horarios de bloqueo. Endurecer una lista es inmediato; relajarla (quitar algo,
-  acortar horarios, borrarla) se aplica a las 24 h.
+- **Listas de bloqueo.** Biblioteca de listas: cada una tiene apps (elegidas de las instaladas), sitios web (catálogo o
+  dominio escrito) y pantallas (huellas). Una lista no bloquea sola: la activa una sesión.
+- **Sesiones.** Activan una o varias listas: una sola vez (ahora, con una duración, o más tarde) o cada semana según sus
+  horarios. Endurecer siempre es inmediato. Quitar algo de una lista se aplica en la próxima sesión que la use (al
+  instante si la lista no está activa). Cancelar una sesión única que aún no empezó es inmediato; una en curso solo se
+  puede alargar. Acortar o borrar una sesión recurrente espera 24 h.
 - **Protección de Heimdall.** No es una lista: son las pantallas que protegen a Heimdall (administrador de dispositivo,
   info de la app, accesibilidad…) más la reactivación automática de la accesibilidad. Rige mientras haya **alguna lista
   activa**; sin ninguna, descansa y Heimdall se puede desactivar o desinstalar sin frase de emergencia.

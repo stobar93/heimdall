@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { normalizeDomain, SITE_CATALOG } from '../catalog';
 import { useData } from '../data';
-import { DAY_LETTERS, dateTime, hhmm, newId, parseHhmm } from '../format';
+import { dateTime, newId } from '../format';
 import { Heimdall } from '../native';
 import { useNav } from '../nav';
-import type { BlockList, InstalledApp, Schedule } from '../types';
+import type { BlockList, InstalledApp } from '../types';
 import {
   Button,
   Card,
@@ -26,14 +26,12 @@ const empty = (): BlockList => ({
   apps: [],
   domains: [],
   fingerprints: [],
-  schedules: [{ days: [1, 2, 3, 4, 5], start: 8 * 60, end: 18 * 60 }],
 });
 
 const toggle = <T,>(arr: T[], v: T) =>
   arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
 
 export default function ListEditor({ id }: { id: string | null }) {
-  const t = useTheme();
   const nav = useNav();
   const { config, refresh } = useData();
   const original = id ? config?.lists.find(l => l.id === id) : undefined;
@@ -79,9 +77,9 @@ export default function ListEditor({ id }: { id: string | null }) {
         'Guardado',
         r.appliedNow
           ? 'Los cambios ya están activos.'
-          : `Lo que endurece ya está activo. Lo que relaja se aplicará el ${dateTime(
+          : `Lo que añadiste ya está activo. Lo que quitaste se aplica el ${dateTime(
               r.pendingApplyAt ?? 0,
-            )}.`,
+            )}, al terminar la ventana en curso.`,
       );
       nav.pop();
     } catch (e) {
@@ -105,7 +103,7 @@ export default function ListEditor({ id }: { id: string | null }) {
   const onDelete = () =>
     Alert.alert(
       'Borrar lista',
-      'Se borrará dentro de 24 h. Hasta entonces sigue bloqueando.',
+      'Si la lista está activa ahora, se borra al terminar la ventana en curso. Si no, al instante.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -217,39 +215,6 @@ export default function ListEditor({ id }: { id: string | null }) {
         />
       </Card>
 
-      <Card>
-        <Label>Horarios de bloqueo</Label>
-        {draft.schedules.map((sc, i) => (
-          <ScheduleEditor
-            key={i}
-            value={sc}
-            onChange={v =>
-              set({
-                schedules: draft.schedules.map((x, j) => (j === i ? v : x)),
-              })
-            }
-            onRemove={() =>
-              set({ schedules: draft.schedules.filter((_, j) => j !== i) })
-            }
-          />
-        ))}
-        <Button
-          kind="secondary"
-          title="Añadir horario"
-          onPress={() =>
-            set({
-              schedules: [
-                ...draft.schedules,
-                { days: [1, 2, 3, 4, 5], start: 9 * 60, end: 17 * 60 },
-              ],
-            })
-          }
-        />
-        {draft.schedules.length === 0 ? (
-          <Small color={t.warn}>Sin horarios la lista nunca bloquea.</Small>
-        ) : null}
-      </Card>
-
       <Button
         title={saving ? 'Guardando…' : 'Guardar'}
         onPress={onSave}
@@ -264,79 +229,6 @@ export default function ListEditor({ id }: { id: string | null }) {
         />
       ) : null}
       <Button kind="secondary" title="Cancelar" onPress={nav.pop} />
-    </View>
-  );
-}
-
-function ScheduleEditor({
-  value,
-  onChange,
-  onRemove,
-}: {
-  value: Schedule;
-  onChange: (s: Schedule) => void;
-  onRemove: () => void;
-}) {
-  const t = useTheme();
-  const [start, setStart] = useState(hhmm(value.start));
-  const [end, setEnd] = useState(hhmm(value.end));
-  const commit = (which: 'start' | 'end', text: string) => {
-    const m = parseHhmm(text);
-    if (m === null) {
-      Alert.alert('Hora no válida', 'Usa el formato HH:MM, por ejemplo 08:30.');
-      (which === 'start' ? setStart : setEnd)(hhmm(value[which]));
-      return;
-    }
-    onChange({ ...value, [which]: which === 'start' ? Math.min(m, 1439) : m });
-  };
-  return (
-    <View
-      style={{
-        marginBottom: 12,
-        borderBottomWidth: 1,
-        borderBottomColor: t.border,
-        paddingBottom: 8,
-      }}
-    >
-      <View style={s.chips}>
-        {DAY_LETTERS.map((d, i) => (
-          <Chip
-            key={d}
-            label={d}
-            selected={value.days.includes(i + 1)}
-            onPress={() =>
-              onChange({ ...value, days: toggle(value.days, i + 1) })
-            }
-          />
-        ))}
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={{ color: t.text, marginRight: 8 }}>De</Text>
-        <Input
-          style={{ width: 90 }}
-          value={start}
-          onChangeText={setStart}
-          onEndEditing={() => commit('start', start)}
-          keyboardType="numbers-and-punctuation"
-        />
-        <Text style={{ color: t.text, marginHorizontal: 8 }}>a</Text>
-        <Input
-          style={{ width: 90 }}
-          value={end}
-          onChangeText={setEnd}
-          onEndEditing={() => commit('end', end)}
-          keyboardType="numbers-and-punctuation"
-        />
-        <Pressable
-          onPress={onRemove}
-          style={{ marginLeft: 'auto', padding: 8 }}
-        >
-          <Text style={{ color: t.danger }}>Quitar</Text>
-        </Pressable>
-      </View>
-      {value.end <= value.start ? (
-        <Small>Cruza la medianoche: termina al día siguiente.</Small>
-      ) : null}
     </View>
   );
 }

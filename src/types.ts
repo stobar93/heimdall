@@ -6,7 +6,20 @@ export type BlockList = {
   apps: string[];
   domains: string[];
   fingerprints: string[];
+};
+
+/**
+ * Sesión: activa listas de la biblioteca durante una ventana.
+ * once: una sola vez, de start a end (epoch ms). recurring: cada semana según schedules.
+ */
+export type Session = {
+  id: string;
+  name: string;
+  listIds: string[];
+  kind: 'once' | 'recurring';
   schedules: Schedule[];
+  start: number;
+  end: number;
 };
 
 export type Fingerprint = {
@@ -24,6 +37,7 @@ export type Config = {
   lists: BlockList[];
   fingerprints: Fingerprint[];
   protection: string[];
+  sessions: Session[];
 };
 
 export type Status = {
@@ -37,6 +51,7 @@ export type Status = {
   inMaintenance: boolean;
   frozen: boolean;
   activeListIds: string[];
+  activeSessionIds: string[];
   /** Hay alguna lista activa: las protecciones de Heimdall rigen. */
   protectionActive: boolean;
   /** La huella de la pantalla de administradores ya está guardada. */

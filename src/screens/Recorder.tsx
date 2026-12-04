@@ -107,6 +107,7 @@ export default function Recorder({
         // La huella nueva sustituye a la vieja en todas las listas y en la protección. Quitar la vieja espera 24 h.
         const fresh = await Heimdall.config();
         await Heimdall.save({
+          ...fresh,
           lists: fresh.lists.map(l =>
             l.fingerprints.includes(old.id)
               ? {
