@@ -186,32 +186,8 @@ data class Config(
         /** Id de la huella fija que traían las primeras versiones. No coincidía con la pantalla real de One UI. */
         const val LEGACY_ADMIN_FP = "device-admin-add"
 
-        /** Configuración inicial: una lista de ejemplo y ninguna huella. La del administrador se graba en el onboarding. */
-        fun default() = Config(
-            lists = listOf(
-                BlockList(
-                    id = "redes-sociales",
-                    name = "Redes sociales",
-                    apps = setOf(
-                        "com.instagram.android", "com.facebook.katana", "com.facebook.lite",
-                        "com.amazon.mShop.android.shopping", "com.einnovation.temu",
-                    ),
-                    domains = setOf(
-                        "instagram.com", "cdninstagram.com", "facebook.com", "fbcdn.net",
-                        "amazon.com", "temu.com",
-                    ),
-                ),
-            ),
-            sessions = listOf(
-                Session(
-                    id = "ses-laboral",
-                    name = "Horario laboral",
-                    listIds = setOf("redes-sociales"),
-                    kind = Session.RECURRING,
-                    schedules = listOf(Schedule(days = setOf(1, 2, 3, 4, 5), start = 8 * 60, end = 18 * 60)),
-                ),
-            ),
-        )
+        /** Configuración inicial: vacía. Las listas y sesiones las crea el usuario; la huella del administrador se graba en el onboarding. */
+        fun default() = Config()
     }
 
     /** Quita la huella fija antigua de la biblioteca, de la protección y de las listas. */

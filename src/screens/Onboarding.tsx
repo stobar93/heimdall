@@ -25,11 +25,13 @@ import { PhraseWords } from './PhraseWords';
 
 type Stage = 'intro' | 'steps' | 'done';
 
-export default function Onboarding() {
+/** gated: primera configuración, sin salida hasta completarla (no hay nada más que usar). */
+export default function Onboarding({ gated = false }: { gated?: boolean }) {
   const t = useTheme();
   const nav = useNav();
   const { width } = useWindowDimensions();
   const { steps, recheck, requestNotifications } = useSetup();
+  const { refresh } = useData();
   const [stage, setStage] = useState<Stage | null>(null);
   const [idx, setIdx] = useState(0);
   // Mientras se muestran las palabras, el hito de la frase no cuenta como hecho.
@@ -87,7 +89,12 @@ export default function Onboarding() {
   const doneCount = lit.filter(Boolean).length;
 
   if (stage === 'done') {
-    return <Celebration width={bridgeWidth} onEnter={() => nav.pop()} />;
+    const enter = async () => {
+      await Heimdall.markOnboardingDone().catch(() => {});
+      await refresh();
+      nav.pop();
+    };
+    return <Celebration width={bridgeWidth} onEnter={enter} />;
   }
 
   if (stage === 'intro') {
@@ -107,10 +114,17 @@ export default function Onboarding() {
         </Text>
         <Small>
           Toma unos cinco minutos. Un hito se hace desde el PC con adb.
+          {gated ? ' Hasta completarlos, Heimdall no se puede usar.' : ''}
         </Small>
         <View style={{ height: 16 }} />
         <Button title="Empezar" onPress={() => setStage('steps')} />
-        <Button kind="secondary" title="Más tarde" onPress={() => nav.pop()} />
+        {gated ? null : (
+          <Button
+            kind="secondary"
+            title="Más tarde"
+            onPress={() => nav.pop()}
+          />
+        )}
       </View>
     );
   }
@@ -171,11 +185,9 @@ export default function Onboarding() {
           />
         </View>
       </View>
-      <Button
-        kind="secondary"
-        title="Salir al inicio"
-        onPress={() => nav.pop()}
-      />
+      {gated ? null : (
+        <Button kind="secondary" title="Volver" onPress={() => nav.pop()} />
+      )}
     </View>
   );
 }

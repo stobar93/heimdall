@@ -73,7 +73,6 @@ export default function Sessions() {
       {section('En curso', running, 'Ninguna sesión bloqueando ahora.')}
       {section('Próximas', upcoming, 'No hay sesiones únicas programadas.')}
       {section('Recurrentes', recurring, 'No hay sesiones recurrentes.')}
-      <Button kind="secondary" title="Volver" onPress={nav.pop} />
     </View>
   );
 }

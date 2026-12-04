@@ -165,9 +165,11 @@ export function Row({
   subtitle,
   right,
   onPress,
+  titleColor,
 }: {
   title: string;
   subtitle?: string;
+  titleColor?: string;
   right?: React.ReactNode;
   onPress?: () => void;
 }) {
@@ -179,7 +181,9 @@ export function Row({
       style={[s.row, { borderBottomColor: t.border }]}
     >
       <View style={s.rowText}>
-        <Text style={{ color: t.text, fontSize: 16 }}>{title}</Text>
+        <Text style={{ color: titleColor ?? t.text, fontSize: 16 }}>
+          {title}
+        </Text>
         {subtitle ? (
           <Text style={{ color: t.muted, fontSize: 13, marginTop: 2 }}>
             {subtitle}

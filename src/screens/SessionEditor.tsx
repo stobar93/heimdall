@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useData } from '../data';
-import { dateTime, hhmm, newId, parseHhmm } from '../format';
+import { dateTime, hhmm, listSummary, newId, parseHhmm } from '../format';
 import { Heimdall } from '../native';
 import { SessionMode, useNav } from '../nav';
 import { ScheduleEditor } from '../ScheduleEditor';
@@ -255,7 +255,7 @@ export default function SessionEditor({
             <Row
               key={l.id}
               title={l.name}
-              subtitle={`${l.apps.length} apps · ${l.domains.length} sitios · ${l.fingerprints.length} pantallas`}
+              subtitle={listSummary(l)}
               right={<Check checked={listIds.includes(l.id)} />}
               onPress={
                 locked ? undefined : () => setListIds(ids => toggle(ids, l.id))

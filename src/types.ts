@@ -56,6 +56,8 @@ export type Status = {
   protectionActive: boolean;
   /** La huella de la pantalla de administradores ya está guardada. */
   adminScreenSaved: boolean;
+  /** Los primeros pasos se completaron al menos una vez. */
+  onboardingDone: boolean;
   pendingApplyAt: number | null;
   needsVerification: boolean;
   missingFingerprints: string[];

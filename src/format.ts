@@ -43,3 +43,21 @@ export function newId(prefix: string): string {
     .toString(36)
     .slice(2, 6)}`;
 }
+
+/** "1 sesión", "2 sesiones", "0 sesiones". */
+export function count(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** Resumen de una lista: "3 apps · 1 sitio · 0 pantallas". */
+export function listSummary(l: {
+  apps: string[];
+  domains: string[];
+  fingerprints: string[];
+}): string {
+  return [
+    count(l.apps.length, 'app', 'apps'),
+    count(l.domains.length, 'sitio', 'sitios'),
+    count(l.fingerprints.length, 'pantalla', 'pantallas'),
+  ].join(' · ');
+}
