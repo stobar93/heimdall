@@ -15,7 +15,7 @@ import {
   useTheme,
 } from '../ui';
 
-const PKG = 'io.github.stobar93.heimdall';
+const PKG = 'dev.tobar.heimdall';
 
 export default function Home() {
   const t = useTheme();

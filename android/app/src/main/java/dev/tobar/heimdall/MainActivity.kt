@@ -1,4 +1,4 @@
-package io.github.stobar93.heimdall
+package dev.tobar.heimdall
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate

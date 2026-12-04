@@ -1,4 +1,4 @@
-package io.github.stobar93.heimdall.service
+package dev.tobar.heimdall.service
 
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
@@ -8,12 +8,12 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
-import io.github.stobar93.heimdall.core.BlockList
-import io.github.stobar93.heimdall.core.Policy
-import io.github.stobar93.heimdall.core.Recorder
-import io.github.stobar93.heimdall.core.ScreenMatcher
-import io.github.stobar93.heimdall.core.ScreenSnapshot
-import io.github.stobar93.heimdall.core.Store
+import dev.tobar.heimdall.core.BlockList
+import dev.tobar.heimdall.core.Policy
+import dev.tobar.heimdall.core.Recorder
+import dev.tobar.heimdall.core.ScreenMatcher
+import dev.tobar.heimdall.core.ScreenSnapshot
+import dev.tobar.heimdall.core.Store
 
 /**
  * Bloquea las apps de las listas activas y las pantallas que coinciden con sus huellas.

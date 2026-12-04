@@ -1,4 +1,4 @@
-package io.github.stobar93.heimdall.core
+package dev.tobar.heimdall.core
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties

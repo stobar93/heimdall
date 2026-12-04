@@ -1,4 +1,4 @@
-package io.github.stobar93.heimdall.service
+package dev.tobar.heimdall.service
 
 import android.app.admin.DeviceAdminReceiver
 import android.content.ComponentName

@@ -1,4 +1,4 @@
-package io.github.stobar93.heimdall.rn
+package dev.tobar.heimdall.rn
 
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule

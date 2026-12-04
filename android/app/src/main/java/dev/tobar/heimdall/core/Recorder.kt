@@ -1,4 +1,4 @@
-package io.github.stobar93.heimdall.core
+package dev.tobar.heimdall.core
 
 /**
  * Asistente de huellas: mientras está grabando, el servicio de accesibilidad guarda

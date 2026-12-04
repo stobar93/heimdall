@@ -1,4 +1,4 @@
-package io.github.stobar93.heimdall.core
+package dev.tobar.heimdall.core
 
 /** Lo que el servicio de accesibilidad ve de la pantalla actual. */
 data class ScreenSnapshot(val pkg: String, val activity: String, val viewIds: Set<String>)

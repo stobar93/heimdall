@@ -1,4 +1,4 @@
-package io.github.stobar93.heimdall
+package dev.tobar.heimdall
 
 import android.app.Application
 import com.facebook.react.PackageList
@@ -6,8 +6,8 @@ import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
-import io.github.stobar93.heimdall.rn.HeimdallPackage
-import io.github.stobar93.heimdall.service.GuardService
+import dev.tobar.heimdall.rn.HeimdallPackage
+import dev.tobar.heimdall.service.GuardService
 
 class MainApplication : Application(), ReactApplication {
 

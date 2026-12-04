@@ -1,4 +1,4 @@
-package io.github.stobar93.heimdall.service
+package dev.tobar.heimdall.service
 
 import android.app.Service
 import android.content.BroadcastReceiver
@@ -16,13 +16,13 @@ import android.os.HandlerThread
 import android.os.IBinder
 import android.provider.Settings
 import android.util.Log
-import io.github.stobar93.heimdall.core.DnsProfiles
-import io.github.stobar93.heimdall.core.Notifier
-import io.github.stobar93.heimdall.core.OsUpdates
-import io.github.stobar93.heimdall.core.Policy
-import io.github.stobar93.heimdall.core.SecureSettings
-import io.github.stobar93.heimdall.core.Store
-import io.github.stobar93.heimdall.core.TimeGuard
+import dev.tobar.heimdall.core.DnsProfiles
+import dev.tobar.heimdall.core.Notifier
+import dev.tobar.heimdall.core.OsUpdates
+import dev.tobar.heimdall.core.Policy
+import dev.tobar.heimdall.core.SecureSettings
+import dev.tobar.heimdall.core.Store
+import dev.tobar.heimdall.core.TimeGuard
 
 /**
  * Guardián en primer plano: reacciona al instante cuando cambian los ajustes protegidos,
@@ -162,7 +162,7 @@ class GuardService : Service() {
     companion object {
         private const val TAG = "Heimdall"
         const val PERIOD_MS = 5L * 60 * 1000
-        const val ACTION_SYNC = "io.github.stobar93.heimdall.SYNC"
+        const val ACTION_SYNC = "dev.tobar.heimdall.SYNC"
 
         fun start(ctx: Context, action: String? = null) {
             try {

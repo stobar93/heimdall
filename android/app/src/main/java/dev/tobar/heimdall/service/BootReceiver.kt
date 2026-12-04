@@ -1,10 +1,10 @@
-package io.github.stobar93.heimdall.service
+package dev.tobar.heimdall.service
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import io.github.stobar93.heimdall.core.SecureSettings
-import io.github.stobar93.heimdall.core.TimeGuard
+import dev.tobar.heimdall.core.SecureSettings
+import dev.tobar.heimdall.core.TimeGuard
 
 /** Al arrancar el teléfono o actualizar la app: nueva referencia de reloj, ajustes y guardián. */
 class BootReceiver : BroadcastReceiver() {

@@ -1,4 +1,4 @@
-package io.github.stobar93.heimdall.core
+package dev.tobar.heimdall.core
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -6,7 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import io.github.stobar93.heimdall.MainActivity
+import dev.tobar.heimdall.MainActivity
 
 object Notifier {
     const val CHANNEL_GUARD = "guard"

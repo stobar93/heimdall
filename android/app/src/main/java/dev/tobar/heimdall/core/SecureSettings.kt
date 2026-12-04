@@ -1,4 +1,4 @@
-package io.github.stobar93.heimdall.core
+package dev.tobar.heimdall.core
 
 import android.Manifest
 import android.content.ComponentName
@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.Settings
 import android.util.Log
-import io.github.stobar93.heimdall.service.BlockerAccessibilityService
+import dev.tobar.heimdall.service.BlockerAccessibilityService
 
 /**
  * Restablece los ajustes protegidos. Necesita WRITE_SECURE_SETTINGS (se concede por adb).
