@@ -104,7 +104,7 @@ export default function Recorder({
         useIds,
       );
       if (old) {
-        // La huella nueva sustituye a la vieja en todas las listas. Quitar la vieja espera 24 h.
+        // La huella nueva sustituye a la vieja en todas las listas y en la protección. Quitar la vieja espera 24 h.
         const fresh = await Heimdall.config();
         await Heimdall.save({
           lists: fresh.lists.map(l =>
@@ -119,6 +119,9 @@ export default function Recorder({
               : l,
           ),
           fingerprints: fresh.fingerprints.filter(f => f.id !== old.id),
+          protection: fresh.protection.includes(old.id)
+            ? [...fresh.protection.filter(x => x !== old.id), id]
+            : fresh.protection,
         });
       }
       await refresh();

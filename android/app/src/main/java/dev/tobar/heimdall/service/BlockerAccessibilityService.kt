@@ -8,6 +8,7 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
+import dev.tobar.heimdall.core.AdminSetup
 import dev.tobar.heimdall.core.BlockList
 import dev.tobar.heimdall.core.Policy
 import dev.tobar.heimdall.core.Recorder
@@ -73,7 +74,11 @@ class BlockerAccessibilityService : AccessibilityService() {
         }
 
         val cfg = Store.get(this).config()
-        val candidates = active.flatMap { l -> l.fingerprints.mapNotNull { cfg.fingerprint(it)?.let { f -> l to f } } }
+        // Las protecciones de Heimdall rigen mientras haya alguna lista activa.
+        // Durante la activación del administrador desde el onboarding no se bloquea esa pantalla.
+        val protect = if (active.isEmpty() || AdminSetup.inProgress()) emptyList()
+        else cfg.protectionFingerprints().map { PROTECTION_REASON to it }
+        val candidates = (active.flatMap { l -> l.fingerprints.mapNotNull { cfg.fingerprint(it)?.let { f -> "la lista «${l.name}»" to f } } } + protect)
             .filter { (_, f) -> f.pkg == pkg && f.activity == currentActivity }
         if (candidates.isEmpty() && !recording) return
 
@@ -84,7 +89,7 @@ class BlockerAccessibilityService : AccessibilityService() {
         if (recording && currentActivity.isNotEmpty()) Recorder.capture(snapshot)
 
         val hit = candidates.firstOrNull { (_, f) -> ScreenMatcher.matches(f, snapshot) } ?: return
-        kick("Pantalla bloqueada por la lista «${hit.first.name}»", back = true)
+        kick("Pantalla bloqueada por ${hit.first}", back = true)
     }
 
     private fun activeLists(): List<BlockList> {
@@ -138,6 +143,7 @@ class BlockerAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     companion object {
+        private const val PROTECTION_REASON = "la protección de Heimdall"
         @Volatile var instance: BlockerAccessibilityService? = null
             private set
         fun refresh() = instance?.invalidate()

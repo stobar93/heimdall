@@ -129,11 +129,11 @@ class GuardService : Service() {
     }
 
     private fun updateNotification() {
-        val active = Policy.activeLists(this).filter { !it.locked }
+        val active = Policy.activeLists(this)
         val text = when {
             Policy.inMaintenance(this) -> "Pausa de emergencia en curso"
             Policy.frozen(this) -> "Cambio de hora detectado: todas las listas activas 24 h"
-            active.isEmpty() -> "Sin bloqueos en este momento"
+            active.isEmpty() -> "Sin bloqueos: protección en reposo"
             else -> "Bloqueando: " + active.joinToString(", ") { it.name }
         }
         if (text == lastText) return

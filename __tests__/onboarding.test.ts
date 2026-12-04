@@ -21,6 +21,16 @@ test('seis hitos en orden, cada uno ligado a su permiso', () => {
   ]);
   expect(steps.filter(s => s.done).map(s => s.id)).toEqual(['accessibility']);
   expect(steps[1].adb).toContain('dev.tobar.heimdall');
+  // El administrador se activa desde el teléfono, no con adb.
+  expect(steps[3].adb).toBeUndefined();
+});
+
+test('el administrador solo cuenta con su huella guardada', () => {
+  const admin = (s: Partial<Status>) =>
+    buildSteps({ ...base, ...s }, false).find(x => x.id === 'admin')!.done;
+  expect(admin({ deviceAdmin: true, adminScreenSaved: false })).toBe(false);
+  expect(admin({ deviceAdmin: false, adminScreenSaved: true })).toBe(false);
+  expect(admin({ deviceAdmin: true, adminScreenSaved: true })).toBe(true);
 });
 
 test('el siguiente hito pendiente da la vuelta y es -1 al completar', () => {
@@ -33,6 +43,7 @@ test('el siguiente hito pendiente da la vuelta y es -1 al completar', () => {
       writeSecureSettings: true,
       accessibility: true,
       deviceAdmin: true,
+      adminScreenSaved: true,
       batteryUnrestricted: true,
     } as Status,
     true,

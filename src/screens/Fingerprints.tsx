@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert, View } from 'react-native';
 import { useData } from '../data';
+import { dateTime } from '../format';
 import { Heimdall } from '../native';
 import { useNav } from '../nav';
 import { Button, Card, Label, Small, Title, useTheme } from '../ui';
@@ -13,13 +14,34 @@ export default function Fingerprints() {
     return null;
   }
   const missing = new Set(status.missingFingerprints);
-  const usedBy = (id: string) =>
-    config.lists.filter(l => l.fingerprints.includes(id)).map(l => l.name);
+  const usedBy = (id: string) => [
+    ...(config.protection.includes(id) ? ['Protección de Heimdall'] : []),
+    ...config.lists.filter(l => l.fingerprints.includes(id)).map(l => l.name),
+  ];
+
+  const toggleProtection = async (id: string) => {
+    const on = config.protection.includes(id);
+    const r = await Heimdall.save({
+      ...config,
+      protection: on
+        ? config.protection.filter(x => x !== id)
+        : [...config.protection, id],
+    });
+    await refresh();
+    if (!r.appliedNow) {
+      Alert.alert(
+        'Cambio pendiente',
+        `La pantalla deja de proteger a Heimdall el ${dateTime(
+          r.pendingApplyAt ?? 0,
+        )}.`,
+      );
+    }
+  };
 
   const remove = (id: string) =>
     Alert.alert(
       'Borrar huella',
-      'Se quitará de todas las listas dentro de 24 h.',
+      'Se quitará de todas las listas y de la protección dentro de 24 h.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -27,6 +49,7 @@ export default function Fingerprints() {
           style: 'destructive',
           onPress: async () => {
             await Heimdall.save({
+              protection: config.protection.filter(x => x !== id),
               lists: config.lists.map(l => ({
                 ...l,
                 fingerprints: l.fingerprints.filter(x => x !== id),
@@ -67,7 +90,9 @@ export default function Fingerprints() {
                 ? `${f.viewIds.length} ids de vistas`
                 : 'Solo activity'}
             </Small>
-            <Small>Listas: {usedBy(f.id).join(', ') || 'ninguna'}</Small>
+            <Small>
+              Se usa en: {usedBy(f.id).join(', ') || 'ninguna lista'}
+            </Small>
             <Small color={state.color}>{state.text}</Small>
             {!f.verified && !missing.has(f.id) ? (
               <Button
@@ -79,6 +104,15 @@ export default function Fingerprints() {
                 }}
               />
             ) : null}
+            <Button
+              kind="secondary"
+              title={
+                config.protection.includes(f.id)
+                  ? 'Quitar de la protección de Heimdall'
+                  : 'Usar para proteger a Heimdall'
+              }
+              onPress={() => toggleProtection(f.id)}
+            />
             <Button
               kind="secondary"
               title="Volver a grabar"

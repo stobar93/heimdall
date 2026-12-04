@@ -71,6 +71,35 @@ function SetupCard() {
   );
 }
 
+/** Las protecciones de Heimdall no son una lista: rigen mientras haya alguna lista activa. */
+function ProtectionCard({
+  active,
+  screens,
+}: {
+  active: boolean;
+  screens: string[];
+}) {
+  const t = useTheme();
+  return (
+    <Card>
+      <Label>Protección de Heimdall</Label>
+      <Small color={active ? t.ok : t.muted}>
+        {active
+          ? '● Activa: hay una lista bloqueando.'
+          : '○ En reposo: no hay ninguna lista activa.'}
+      </Small>
+      <Small>
+        {active
+          ? 'Heimdall bloquea estas pantallas y vuelve a encender la accesibilidad si la apagas.'
+          : 'Puedes desactivar o desinstalar Heimdall. La protección vuelve en cuanto empiece una lista.'}
+      </Small>
+      <Small>
+        Pantallas protegidas: {screens.join(', ') || 'ninguna todavía'}
+      </Small>
+    </Card>
+  );
+}
+
 export default function Home() {
   const t = useTheme();
   const nav = useNav();
@@ -148,19 +177,11 @@ export default function Home() {
           <Row
             key={l.id}
             title={`${active.has(l.id) ? '● ' : '○ '}${l.name}`}
-            subtitle={
-              l.locked
-                ? `Siempre activa · ${
-                    l.fingerprints.map(id => fpName.get(id) ?? id).join(', ') ||
-                    'sin pantallas'
-                  }`
-                : `${l.apps.length} apps · ${l.domains.length} sitios · ${
-                    l.fingerprints.length
-                  } pantallas · ${
-                    l.schedules.map(describeSchedule).join('; ') ||
-                    'sin horario'
-                  }`
-            }
+            subtitle={`${l.apps.length} apps · ${l.domains.length} sitios · ${
+              l.fingerprints.length
+            } pantallas · ${
+              l.schedules.map(describeSchedule).join('; ') || 'sin horario'
+            }`}
             onPress={() => nav.push({ name: 'list', id: l.id })}
           />
         ))}
@@ -170,6 +191,11 @@ export default function Home() {
           onPress={() => nav.push({ name: 'list', id: null })}
         />
       </Card>
+
+      <ProtectionCard
+        active={status.protectionActive}
+        screens={config.protection.map(id => fpName.get(id) ?? id)}
+      />
 
       <Card>
         <Button

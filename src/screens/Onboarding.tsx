@@ -2,12 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Animated,
+  AppState,
   Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useData } from '../data';
 import { Heimdall } from '../native';
 import { useNav } from '../nav';
 import {
@@ -104,7 +106,7 @@ export default function Onboarding() {
           Bifröst: cada una es un hito de la configuración.
         </Text>
         <Small>
-          Toma unos cinco minutos. Dos hitos se hacen desde el PC con adb.
+          Toma unos cinco minutos. Un hito se hace desde el PC con adb.
         </Small>
         <View style={{ height: 16 }} />
         <Button title="Empezar" onPress={() => setStage('steps')} />
@@ -295,6 +297,8 @@ function StepAction({
           />
         </View>
       );
+    case 'admin':
+      return <AdminAction recheck={recheck} />;
     case 'battery':
       return (
         <Button
@@ -311,6 +315,82 @@ function StepAction({
       );
   }
   return null;
+}
+
+/**
+ * Activa a Heimdall como administrador desde el teléfono. Mientras la pantalla de Android está
+ * abierta, el servicio de accesibilidad graba su huella; solo se guarda si la activación funciona.
+ */
+function AdminAction({ recheck }: { recheck: () => Promise<void> }) {
+  const t = useTheme();
+  const { status } = useData();
+  const [waiting, setWaiting] = useState(false);
+
+  useEffect(() => {
+    if (!waiting) {
+      return;
+    }
+    const sub = AppState.addEventListener('change', st => {
+      if (st !== 'active') {
+        return;
+      }
+      setWaiting(false);
+      Heimdall.endAdminSetup()
+        .catch(() => {})
+        .finally(() => {
+          recheck();
+          // El aviso de Android puede llegar justo después de volver.
+          setTimeout(() => recheck().catch(() => {}), 1500);
+        });
+    });
+    return () => sub.remove();
+  }, [waiting, recheck]);
+
+  const go = (reactivate: boolean) => {
+    setWaiting(true);
+    Heimdall.activateAdmin(reactivate).catch(e => {
+      setWaiting(false);
+      Alert.alert('No se pudo', String((e as Error)?.message ?? e));
+    });
+  };
+
+  if (!status?.accessibility) {
+    return (
+      <Small color={t.warn}>
+        Primero enciende el servicio de accesibilidad (hito Vigilancia): es el
+        que graba la pantalla de administradores.
+      </Small>
+    );
+  }
+  if (status.deviceAdmin) {
+    return (
+      <View>
+        <Small>
+          Heimdall ya es administrador, pero falta la huella de esa pantalla.
+          Para grabarla, quita el administrador y vuelve a activarlo.
+        </Small>
+        {status.protectionActive ? (
+          <Small color={t.warn}>
+            Hay una lista activa: podrás hacerlo cuando no haya ninguna.
+          </Small>
+        ) : null}
+        <Button
+          title="Quitar y volver a activar"
+          disabled={status.protectionActive}
+          onPress={() => go(true)}
+        />
+      </View>
+    );
+  }
+  return (
+    <View>
+      <Small>
+        Se abrirá la pantalla de Android. Toca «Activar» y vuelve aquí: Heimdall
+        guardará la huella de esa pantalla solo si la activación funciona.
+      </Small>
+      <Button title="Activar administrador" onPress={() => go(false)} />
+    </View>
+  );
 }
 
 /** La recompensa: el Bifröst se enciende franja a franja, titilan las estrellas y aparece el mensaje. */
