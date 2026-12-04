@@ -57,11 +57,23 @@ object DnsProfiles {
         val store = Store.get(ctx)
         val configs = listOfNotNull(Policy.currentConfig(ctx), store.pending()?.config)
         val keys = mutableSetOf(PERMISSIVE)
+        val now = System.currentTimeMillis()
         for (cfg in configs) {
-            val withSites = cfg.lists.filter { it.domains.isNotEmpty() }
-            keys += keyOf(withSites) // congelamiento por cambio de hora: todas activas
-            val minutes = withSites.map { it to Policy.activeMinutes(it) }
-            for (m in 0 until 7 * 1440) keys += keyOf(minutes.filter { it.second[m] }.map { it.first })
+            fun key(ids: Collection<String>) = keyOf(ids.mapNotNull { cfg.list(it) })
+            keys += keyOf(cfg.lists) // congelamiento por cambio de hora: todas activas
+            // Sesiones recurrentes: cada minuto de la semana.
+            val recurring = cfg.sessions.filter { !it.once }.map { it to Policy.weekMinutes(it.schedules) }
+            for (m in 0 until 7 * 1440) keys += key(recurring.filter { it.second[m] }.flatMap { it.first.listIds })
+            // Sesiones únicas: lo que se combine con ellas mientras duran (hasta 7 días).
+            for (s in cfg.sessions.filter { it.once && it.end > now }) {
+                var t = maxOf(s.start, now / 60_000 * 60_000)
+                var steps = 0
+                while (t < s.end && steps < 7 * 1440) {
+                    keys += key(Policy.activeListIds(cfg, t))
+                    t += 60_000
+                    steps++
+                }
+            }
         }
         return keys
     }

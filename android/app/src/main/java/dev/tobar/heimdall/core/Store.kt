@@ -34,18 +34,25 @@ class Store private constructor(context: Context) {
         cachedConfig = cfg
     }
 
-    /** Cambio que relaja alguna lista y espera su retraso de 24 h. */
-    data class Pending(val applyAt: Long, val config: Config)
+    /**
+     * Cambio que relaja algo y todavía no se puede aplicar entero.
+     * requestedAt: cuándo se pidió (para el retraso de 24 h). applyAt: estimación de cuándo quedará aplicado.
+     */
+    data class Pending(val applyAt: Long, val config: Config, val requestedAt: Long = applyAt - Policy.RELAX_DELAY_MS)
 
     @Synchronized
     fun pending(): Pending? = readJson(pendingFile)?.let {
-        Pending(it.getLong("applyAt"), Config.fromJson(it.getJSONObject("config")))
+        val applyAt = it.getLong("applyAt")
+        Pending(applyAt, Config.fromJson(it.getJSONObject("config")), it.optLong("requestedAt", applyAt - Policy.RELAX_DELAY_MS))
     }
 
     @Synchronized
     fun writePending(p: Pending?) {
         if (p == null) pendingFile.delete()
-        else writeJson(pendingFile, JSONObject().put("applyAt", p.applyAt).put("config", p.config.toJson()))
+        else writeJson(
+            pendingFile,
+            JSONObject().put("applyAt", p.applyAt).put("requestedAt", p.requestedAt).put("config", p.config.toJson()),
+        )
     }
 
     // ---------- Estado (valores sueltos) ----------

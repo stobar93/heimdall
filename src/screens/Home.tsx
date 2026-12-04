@@ -1,12 +1,13 @@
 import React, { useEffect } from 'react';
 import { Alert, Text, useWindowDimensions, View } from 'react-native';
 import { useData } from '../data';
-import { dateTime, describeSchedule } from '../format';
+import { dateTime, hhmm } from '../format';
 import { Heimdall } from '../native';
 import { useNav } from '../nav';
 import { Bifrost } from '../onboarding/Bifrost';
 import { nextPending } from '../onboarding/steps';
 import { useSetup } from '../onboarding/useSetup';
+import { minuteOfDay, windowsOfDay } from '../sessions';
 import {
   Banner,
   Button,
@@ -120,6 +121,8 @@ export default function Home() {
 
   const active = new Set(status.activeListIds);
   const fpName = new Map(config.fingerprints.map(f => [f.id, f.name]));
+  const activeSessions = new Set(status.activeSessionIds);
+  const today = windowsOfDay(config.sessions, status.now);
 
   return (
     <View>
@@ -156,7 +159,7 @@ export default function Home() {
         <Card>
           <Label>Cambio pendiente</Label>
           <Small>
-            Relajaste alguna lista. El cambio se aplica el{' '}
+            Quitaste algo de una lista o una sesión. Se aplica el{' '}
             {dateTime(pending.applyAt)}. Hasta entonces sigue la versión más
             estricta.
           </Small>
@@ -172,6 +175,37 @@ export default function Home() {
       ) : null}
 
       <Card>
+        <Label>Sesiones de hoy</Label>
+        {today.map((w, i) => {
+          const on = activeSessions.has(w.session.id) && w.start <= status.now;
+          const past = w.end <= status.now;
+          return (
+            <Row
+              key={`${w.session.id}-${i}`}
+              title={`${on && !past ? '● ' : '○ '}${w.session.name}`}
+              subtitle={`${hhmm(minuteOfDay(w.start))}–${hhmm(
+                minuteOfDay(w.end),
+              )}${past ? ' · terminada' : on ? ' · bloqueando' : ''}`}
+              onPress={() => nav.push({ name: 'session', id: w.session.id })}
+            />
+          );
+        })}
+        {!today.length ? (
+          <Small color={t.muted}>No hay sesiones hoy.</Small>
+        ) : null}
+        <View style={{ height: 8 }} />
+        <Button
+          title="Bloquear ahora"
+          onPress={() => nav.push({ name: 'session', id: null, mode: 'now' })}
+        />
+        <Button
+          kind="secondary"
+          title="Todas las sesiones"
+          onPress={() => nav.push({ name: 'sessions' })}
+        />
+      </Card>
+
+      <Card>
         <Label>Listas de bloqueo</Label>
         {config.lists.map(l => (
           <Row
@@ -180,8 +214,8 @@ export default function Home() {
             subtitle={`${l.apps.length} apps · ${l.domains.length} sitios · ${
               l.fingerprints.length
             } pantallas · ${
-              l.schedules.map(describeSchedule).join('; ') || 'sin horario'
-            }`}
+              config.sessions.filter(x => x.listIds.includes(l.id)).length
+            } sesiones`}
             onPress={() => nav.push({ name: 'list', id: l.id })}
           />
         ))}

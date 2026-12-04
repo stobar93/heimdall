@@ -49,6 +49,7 @@ export default function Fingerprints() {
           style: 'destructive',
           onPress: async () => {
             await Heimdall.save({
+              ...config,
               protection: config.protection.filter(x => x !== id),
               lists: config.lists.map(l => ({
                 ...l,

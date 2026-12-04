@@ -17,6 +17,8 @@ import Recorder from './src/screens/Recorder';
 import NextDns from './src/screens/NextDns';
 import Emergency from './src/screens/Emergency';
 import Onboarding from './src/screens/Onboarding';
+import Sessions from './src/screens/Sessions';
+import SessionEditor from './src/screens/SessionEditor';
 
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
@@ -24,6 +26,10 @@ function Screen({ route }: { route: Route }) {
       return <Home />;
     case 'list':
       return <ListEditor id={route.id} />;
+    case 'sessions':
+      return <Sessions />;
+    case 'session':
+      return <SessionEditor id={route.id} mode={route.mode} />;
     case 'fingerprints':
       return <Fingerprints />;
     case 'record':
