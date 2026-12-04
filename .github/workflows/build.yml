@@ -39,7 +39,7 @@ jobs:
 
       - name: Pruebas del núcleo Kotlin
         working-directory: android
-        run: ./gradlew testReleaseUnitTest --no-daemon --stacktrace
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Compilar APK
         working-directory: android
