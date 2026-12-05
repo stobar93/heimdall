@@ -127,6 +127,11 @@ export default function Fingerprints() {
         title="Grabar una pantalla nueva"
         onPress={() => nav.push({ name: 'record' })}
       />
+      <Button
+        kind="secondary"
+        title="Proteger la info de Heimdall en Ajustes"
+        onPress={() => nav.push({ name: 'record', appInfo: true })}
+      />
       <Button kind="secondary" title="Volver" onPress={nav.pop} />
     </View>
   );

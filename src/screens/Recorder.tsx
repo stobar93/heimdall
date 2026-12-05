@@ -18,15 +18,18 @@ import {
 } from '../ui';
 
 /**
- * Asistente de huellas: abre la app elegida, el usuario navega hasta la pantalla y vuelve a Heimdall.
- * Se guardan paquete, activity e ids de vistas. Nunca textos.
+ * Asistente de huellas: abre la app elegida, el usuario navega hasta la pantalla y toca el botón
+ * flotante (o vuelve a Heimdall desde Recientes). Se guardan paquete, activity e ids de vistas. Nunca textos.
+ * Con `appInfo`, abre directamente la info de Heimdall en Ajustes y la huella se añade a la protección.
  */
 export default function Recorder({
   onSaved,
   replaceId,
+  appInfo,
 }: {
   onSaved?: (id: string) => void;
   replaceId?: string;
+  appInfo?: boolean;
 }) {
   const t = useTheme();
   const nav = useNav();
@@ -80,12 +83,17 @@ export default function Recorder({
     );
   }, [apps, q]);
 
-  const start = async (pkg: string) => {
+  const start = async (pkg: string | null) => {
     try {
       setCaptures([]);
       setChosen(null);
       setRecording(true);
-      await Heimdall.startRecording(pkg);
+      if (pkg === null) {
+        setName(n => n || 'Info de Heimdall');
+        await Heimdall.startRecordingAppInfo();
+      } else {
+        await Heimdall.startRecording(pkg);
+      }
     } catch (e) {
       setRecording(false);
       Alert.alert('No se pudo empezar', String((e as Error).message ?? e));
@@ -104,6 +112,13 @@ export default function Recorder({
         c,
         useIds,
       );
+      if (appInfo) {
+        const fresh = await Heimdall.config();
+        await Heimdall.save({
+          ...fresh,
+          protection: [...fresh.protection.filter(x => x !== id), id],
+        });
+      }
       if (old) {
         // La huella nueva sustituye a la vieja en todas las listas y en la protección. Quitar la vieja espera 24 h.
         const fresh = await Heimdall.config();
@@ -139,6 +154,25 @@ export default function Recorder({
     nav.pop();
   };
 
+  if (!recording && appInfo) {
+    return (
+      <View>
+        <Title>Proteger la info de Heimdall</Title>
+        <Small>
+          Se abrirá la info de Heimdall en Ajustes. Cuando cargue, toca el botón
+          flotante «Grabando huella» para volver aquí y guardarla. La huella se
+          añade a la protección de Heimdall.
+        </Small>
+        <Small color={t.warn}>
+          Sin leer textos, Heimdall no distingue de qué app es la info: mientras
+          haya una lista activa se cerrará la info de cualquier app.
+        </Small>
+        <Button title="Abrir la info de Heimdall" onPress={() => start(null)} />
+        <Button kind="secondary" title="Cancelar" onPress={cancel} />
+      </View>
+    );
+  }
+
   if (!recording) {
     return (
       <View>
@@ -147,8 +181,8 @@ export default function Recorder({
         </Title>
         <Small>
           Elige la app. Se abrirá; ve hasta la pantalla que quieres bloquear y
-          vuelve a Heimdall desde Recientes. Para pantallas de Ajustes elige
-          «Ajustes».
+          toca el botón flotante «Grabando huella» (puedes arrastrarlo). Para
+          pantallas de Ajustes elige «Ajustes».
         </Small>
         <Input value={q} onChangeText={setQ} placeholder="Buscar app" />
         {shown.map(a => (
@@ -169,8 +203,8 @@ export default function Recorder({
       <Title>Pantallas vistas</Title>
       {captures.length === 0 ? (
         <Small>
-          Aún no hay pantallas. Navega en la app hasta la pantalla y vuelve
-          aquí. Si no aparece nada, comprueba que el servicio de accesibilidad
+          Aún no hay pantallas. Navega en la app hasta la pantalla y toca el
+          botón flotante. Si no aparece nada, comprueba que el servicio de accesibilidad
           está activo.
         </Small>
       ) : null}

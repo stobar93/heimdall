@@ -18,6 +18,8 @@ export type Route =
       name: 'record';
       onSaved?: (fingerprintId: string) => void;
       replaceId?: string;
+      /** Graba la info de Heimdall en Ajustes y la añade a la protección. */
+      appInfo?: boolean;
     }
   | { name: 'nextdns' }
   | { name: 'emergency' }

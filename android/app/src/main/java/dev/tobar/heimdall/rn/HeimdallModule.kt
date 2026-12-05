@@ -143,6 +143,18 @@ class HeimdallModule(private val ctx: ReactApplicationContext) : ReactContextBas
         true
     }
 
+    /** Graba la info de Heimdall en Ajustes (para protegerla): abre directamente esa pantalla. */
+    @ReactMethod
+    fun startRecordingAppInfo(promise: Promise) = guarded(promise) {
+        if (!SecureSettings.isAccessibilityEnabled(ctx)) throw IllegalStateException("El servicio de accesibilidad no está activo")
+        Recorder.start()
+        ctx.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        true
+    }
+
     @ReactMethod
     fun stopRecording(promise: Promise) = guarded(promise) {
         Recorder.stop()

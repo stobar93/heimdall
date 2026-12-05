@@ -4,6 +4,8 @@ import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -14,7 +16,6 @@ import dev.tobar.heimdall.core.Policy
 import dev.tobar.heimdall.core.Recorder
 import dev.tobar.heimdall.core.ScreenMatcher
 import dev.tobar.heimdall.core.ScreenSnapshot
-import dev.tobar.heimdall.core.SelfGuard
 import dev.tobar.heimdall.core.Store
 
 /**
@@ -30,10 +31,14 @@ class BlockerAccessibilityService : AccessibilityService() {
     private var cachedActive: List<BlockList> = emptyList()
     private var cachedActiveAt = 0L
     private var ignored: Set<String> = emptySet()
-    private var label = "Heimdall"
+    private val main = Handler(Looper.getMainLooper())
+    private var overlay: RecordingOverlay? = null
 
     override fun onServiceConnected() {
-        label = applicationInfo.loadLabel(packageManager).toString()
+        overlay = RecordingOverlay(this).also { o ->
+            Recorder.listener = { main.post { o.update() } }
+            o.update()
+        }
         ignored = buildSet {
             add(packageName)
             add("com.android.systemui")
@@ -49,6 +54,10 @@ class BlockerAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString() ?: return
         val type = event.eventType
+        // Eventos de las ventanas propias que no son activities (el botón flotante, toasts): no cambian la pantalla actual.
+        if (pkg == packageName && !(type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+                event.className?.toString()?.let { isActivity(pkg, it) } == true)
+        ) return
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             val cls = event.className?.toString()
             if (cls != null && isActivity(pkg, cls)) {
@@ -76,16 +85,10 @@ class BlockerAccessibilityService : AccessibilityService() {
             return
         }
 
+        val cfg = Store.get(this).config()
         // Las protecciones de Heimdall rigen mientras haya alguna lista activa.
         // Durante la activación del administrador desde el onboarding no se bloquea esa pantalla.
-        val protecting = active.isNotEmpty() && !AdminSetup.inProgress()
-        if (protecting && SelfGuard.isGuardedPackage(pkg) && showsOwnScreen(pkg)) {
-            kick("Pantalla bloqueada por $PROTECTION_REASON", back = true)
-            return
-        }
-
-        val cfg = Store.get(this).config()
-        val protect = if (!protecting) emptyList()
+        val protect = if (active.isEmpty() || AdminSetup.inProgress()) emptyList()
         else cfg.protectionFingerprints().map { PROTECTION_REASON to it }
         val candidates = (active.flatMap { l -> l.fingerprints.mapNotNull { cfg.fingerprint(it)?.let { f -> "la lista «${l.name}»" to f } } } + protect)
             .filter { (_, f) -> f.pkg == pkg && f.activity == currentActivity }
@@ -122,22 +125,6 @@ class BlockerAccessibilityService : AccessibilityService() {
         }
     }
 
-    /** ¿La ventana activa es la info de Heimdall, su desinstalación o la de su administrador? */
-    private fun showsOwnScreen(pkg: String): Boolean {
-        val root = rootInActiveWindow ?: return false
-        if (root.packageName?.toString() != pkg) return false
-        val matches = root.findAccessibilityNodeInfosByText(label).orEmpty()
-        if (matches.isEmpty()) return false
-        return SelfGuard.showsOwnScreen(matches.map { A11yNode(it) }, label)
-    }
-
-    private class A11yNode(private val n: AccessibilityNodeInfo) : SelfGuard.Node {
-        override val text get() = n.text?.toString()
-        override val editable get() = n.isEditable
-        override val clickable get() = n.isClickable
-        override val parent: SelfGuard.Node? get() = n.parent?.let { A11yNode(it) }
-    }
-
     private fun collectIds(root: AccessibilityNodeInfo): Set<String> {
         val out = HashSet<String>()
         val stack = ArrayDeque<AccessibilityNodeInfo>()
@@ -163,8 +150,8 @@ class BlockerAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * Android avisa (AdminReceiver.onDisableRequested) en cuanto se abre la pantalla de desactivar el
-     * administrador, venga de donde venga. Se cierra sin esperar a reconocerla.
+     * Android avisa (AdminReceiver.onDisableRequested) al pedir desactivar el administrador, desde Ajustes
+     * o desde Desinstalar, antes de mostrar la confirmación. Se cierra sin esperar a reconocer la pantalla.
      */
     fun blockAdminRemoval() = kick("Pantalla bloqueada por $PROTECTION_REASON", back = true)
 
@@ -186,6 +173,9 @@ class BlockerAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        Recorder.listener = null
+        overlay?.hide()
+        overlay = null
         instance = null
         super.onDestroy()
     }

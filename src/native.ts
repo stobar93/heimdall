@@ -16,6 +16,7 @@ type Raw = {
   cancelPending(): Promise<boolean>;
   getInstalledApps(): Promise<string>;
   startRecording(pkg: string): Promise<boolean>;
+  startRecordingAppInfo(): Promise<boolean>;
   stopRecording(): Promise<string>;
   getCaptures(): Promise<string>;
   addFingerprint(
@@ -55,6 +56,7 @@ export const Heimdall = {
   installedApps: async (): Promise<InstalledApp[]> =>
     JSON.parse(await raw.getInstalledApps()),
   startRecording: (pkg: string) => raw.startRecording(pkg),
+  startRecordingAppInfo: () => raw.startRecordingAppInfo(),
   stopRecording: async (): Promise<Capture[]> =>
     JSON.parse(await raw.stopRecording()),
   captures: async (): Promise<Capture[]> => JSON.parse(await raw.getCaptures()),
