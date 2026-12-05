@@ -30,6 +30,8 @@ export type Fingerprint = {
   viewIds: string[];
   build: string;
   verified: boolean;
+  /** Texto exacto de un encabezado que también debe aparecer (p. ej. el nombre de la app en su info). */
+  header?: string;
 };
 
 /** protection: huellas que protegen a Heimdall. No es una lista: rigen mientras haya alguna lista activa. */
@@ -79,6 +81,8 @@ export type Capture = {
   activity: string;
   viewIds: string[];
   generic: boolean;
+  /** Textos que no están dentro de nada tocable: candidatos a encabezado. */
+  headers: string[];
 };
 
 export type SaveResult = { appliedNow: boolean; pendingApplyAt: number | null };

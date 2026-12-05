@@ -46,7 +46,7 @@ object Recorder {
     fun capture(s: ScreenSnapshot) {
         if (!recording) return
         val last = history.lastOrNull()
-        if (last != null && last.pkg == s.pkg && last.activity == s.activity) {
+        if (last != null && last.pkg == s.pkg && last.activity == s.activity && samePage(last, s)) {
             // Misma pantalla: nos quedamos con la versión con más ids (ya cargada del todo).
             if (s.viewIds.size >= last.viewIds.size) { history.removeLast(); history.addLast(s) }
             return
@@ -55,6 +55,10 @@ object Recorder {
         while (history.size > 8) history.removeFirst()
         listener?.invoke()
     }
+
+    /** En activities genéricas (Ajustes) varias pantallas comparten activity: se separan por sus ids. */
+    private fun samePage(a: ScreenSnapshot, b: ScreenSnapshot) =
+        a.viewIds.isEmpty() || b.viewIds.isEmpty() || ScreenMatcher.jaccard(a.viewIds, b.viewIds) >= 0.5
 
     /** Pantalla más reciente (la que se guardaría al tocar el botón flotante). */
     @Synchronized

@@ -92,7 +92,11 @@ data class Session(
     }
 }
 
-/** Huella de una pantalla: paquete + activity y, si la activity es genérica, el conjunto de ids de vistas. */
+/**
+ * Huella de una pantalla: paquete + activity y, si la activity es genérica, el conjunto de ids de vistas.
+ * header (opcional): texto exacto de un encabezado de la pantalla (p. ej. el nombre de la app en su info de Ajustes),
+ * para distinguir pantallas con la misma estructura. Se elige al grabar; si falta, no se leen textos.
+ */
 data class Fingerprint(
     val id: String,
     val name: String,
@@ -101,6 +105,7 @@ data class Fingerprint(
     val viewIds: Set<String> = emptySet(),
     val build: String = "",
     val verified: Boolean = true,
+    val header: String? = null,
 ) {
     fun toJson() = JSONObject()
         .put("id", id)
@@ -110,6 +115,7 @@ data class Fingerprint(
         .put("viewIds", JSONArray(viewIds.sorted()))
         .put("build", build)
         .put("verified", verified)
+        .apply { if (header != null) put("header", header) }
 
     companion object {
         fun fromJson(o: JSONObject) = Fingerprint(
@@ -120,6 +126,7 @@ data class Fingerprint(
             viewIds = o.optJSONArray("viewIds").strings().toSet(),
             build = o.optString("build", ""),
             verified = o.optBoolean("verified", true),
+            header = o.optString("header", "").ifBlank { null },
         )
     }
 }

@@ -91,6 +91,7 @@ export default function Fingerprints() {
                 ? count(f.viewIds.length, 'id de vista', 'ids de vistas')
                 : 'Solo activity'}
             </Small>
+            {f.header ? <Small>Encabezado: «{f.header}»</Small> : null}
             <Small>
               Se usa en: {usedBy(f.id).join(', ') || 'ninguna lista'}
             </Small>
