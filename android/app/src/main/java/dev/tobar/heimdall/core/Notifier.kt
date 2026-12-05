@@ -13,6 +13,7 @@ object Notifier {
     const val CHANNEL_ALERTS = "alerts"
     const val ID_GUARD = 1
     const val ID_OS_UPDATE = 2
+    const val ID_ADMIN_LOST = 3
 
     fun channels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)

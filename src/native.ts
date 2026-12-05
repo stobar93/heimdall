@@ -16,6 +16,7 @@ type Raw = {
   cancelPending(): Promise<boolean>;
   getInstalledApps(): Promise<string>;
   startRecording(pkg: string): Promise<boolean>;
+  startRecordingAppInfo(): Promise<boolean>;
   stopRecording(): Promise<string>;
   getCaptures(): Promise<string>;
   addFingerprint(
@@ -23,6 +24,7 @@ type Raw = {
     pkg: string,
     activity: string,
     viewIdsJson: string,
+    header: string,
     listIdsJson: string,
   ): Promise<string>;
   verifyFingerprint(id: string): Promise<boolean>;
@@ -55,6 +57,7 @@ export const Heimdall = {
   installedApps: async (): Promise<InstalledApp[]> =>
     JSON.parse(await raw.getInstalledApps()),
   startRecording: (pkg: string) => raw.startRecording(pkg),
+  startRecordingAppInfo: () => raw.startRecordingAppInfo(),
   stopRecording: async (): Promise<Capture[]> =>
     JSON.parse(await raw.stopRecording()),
   captures: async (): Promise<Capture[]> => JSON.parse(await raw.getCaptures()),
@@ -62,6 +65,7 @@ export const Heimdall = {
     name: string,
     c: Capture,
     useViewIds: boolean,
+    header: string | null = null,
     listIds: string[] = [],
   ) =>
     raw.addFingerprint(
@@ -69,6 +73,7 @@ export const Heimdall = {
       c.pkg,
       c.activity,
       JSON.stringify(useViewIds ? c.viewIds : []),
+      header ?? '',
       JSON.stringify(listIds),
     ),
   verifyFingerprint: (id: string) => raw.verifyFingerprint(id),

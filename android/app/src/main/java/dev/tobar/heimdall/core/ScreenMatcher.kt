@@ -1,18 +1,25 @@
 package dev.tobar.heimdall.core
 
 /** Lo que el servicio de accesibilidad ve de la pantalla actual. */
-data class ScreenSnapshot(val pkg: String, val activity: String, val viewIds: Set<String>)
+/** headers: textos que no están dentro de nada tocable (encabezados, títulos), para huellas con encabezado. */
+data class ScreenSnapshot(
+    val pkg: String,
+    val activity: String,
+    val viewIds: Set<String>,
+    val headers: List<String> = emptyList(),
+)
 
 /**
  * Compara la pantalla actual con las huellas guardadas.
- * Nunca usa textos: solo paquete + activity y, cuando la huella tiene ids de vistas,
- * el parecido entre conjuntos de ids (Jaccard).
+ * Paquete + activity y, cuando la huella tiene ids de vistas, el parecido entre conjuntos de ids (Jaccard).
+ * Solo si la huella tiene encabezado (elegido al grabarla) se exige además ese texto exacto en un encabezado.
  */
 object ScreenMatcher {
     const val MIN_SIMILARITY = 0.75
 
     fun matches(fp: Fingerprint, s: ScreenSnapshot): Boolean {
         if (fp.pkg != s.pkg || fp.activity != s.activity) return false
+        if (fp.header != null && fp.header !in s.headers) return false
         if (fp.viewIds.isEmpty()) return true
         return jaccard(fp.viewIds, s.viewIds) >= MIN_SIMILARITY
     }

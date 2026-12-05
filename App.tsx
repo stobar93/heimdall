@@ -41,7 +41,13 @@ function Screen({ route }: { route: Route }) {
     case 'fingerprints':
       return <Fingerprints />;
     case 'record':
-      return <Recorder onSaved={route.onSaved} replaceId={route.replaceId} />;
+      return (
+        <Recorder
+          onSaved={route.onSaved}
+          replaceId={route.replaceId}
+          appInfo={route.appInfo}
+        />
+      );
     case 'nextdns':
       return <NextDns />;
     case 'emergency':

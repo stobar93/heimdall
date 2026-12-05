@@ -23,7 +23,7 @@ object AdminSetup {
     fun inProgress(): Boolean = Recorder.recording && withinWindow()
 
     fun begin() {
-        Recorder.start()
+        Recorder.start(overlay = false)
         startedAt = SystemClock.elapsedRealtime()
     }
 

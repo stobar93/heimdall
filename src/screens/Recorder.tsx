@@ -17,16 +17,21 @@ import {
   useTheme,
 } from '../ui';
 
+const HEIMDALL_LABEL = 'Heimdall';
+
 /**
- * Asistente de huellas: abre la app elegida, el usuario navega hasta la pantalla y vuelve a Heimdall.
- * Se guardan paquete, activity e ids de vistas. Nunca textos.
+ * Asistente de huellas: abre la app elegida, el usuario navega hasta la pantalla y toca el botón
+ * flotante (o vuelve a Heimdall desde Recientes). Se guardan paquete, activity, ids de vistas y, si se elige, un encabezado.
+ * Con `appInfo`, abre directamente la info de Heimdall en Ajustes y la huella se añade a la protección.
  */
 export default function Recorder({
   onSaved,
   replaceId,
+  appInfo,
 }: {
   onSaved?: (id: string) => void;
   replaceId?: string;
+  appInfo?: boolean;
 }) {
   const t = useTheme();
   const nav = useNav();
@@ -38,6 +43,7 @@ export default function Recorder({
   const [chosen, setChosen] = useState<number | null>(null);
   const [name, setName] = useState('');
   const [useIds, setUseIds] = useState(true);
+  const [header, setHeader] = useState<string | null>(null);
 
   const old = replaceId
     ? config?.fingerprints.find(f => f.id === replaceId)
@@ -52,14 +58,25 @@ export default function Recorder({
     }
   }, [old]);
 
+  const pick = useCallback(
+    (c: Capture) => {
+      setUseIds(c.generic);
+      // Info de Heimdall: el encabezado es el nombre de la app (que no se traduce).
+      setHeader(
+        appInfo && c.headers.includes(HEIMDALL_LABEL) ? HEIMDALL_LABEL : null,
+      );
+    },
+    [appInfo],
+  );
+
   const loadCaptures = useCallback(async () => {
     const c = await Heimdall.captures();
     setCaptures(c);
     if (c.length) {
       setChosen(0);
-      setUseIds(c[0].generic);
+      pick(c[0]);
     }
-  }, []);
+  }, [pick]);
 
   useEffect(() => {
     if (!recording) {
@@ -80,12 +97,17 @@ export default function Recorder({
     );
   }, [apps, q]);
 
-  const start = async (pkg: string) => {
+  const start = async (pkg: string | null) => {
     try {
       setCaptures([]);
       setChosen(null);
       setRecording(true);
-      await Heimdall.startRecording(pkg);
+      if (pkg === null) {
+        setName(n => n || 'Info de Heimdall');
+        await Heimdall.startRecordingAppInfo();
+      } else {
+        await Heimdall.startRecording(pkg);
+      }
     } catch (e) {
       setRecording(false);
       Alert.alert('No se pudo empezar', String((e as Error).message ?? e));
@@ -103,7 +125,15 @@ export default function Recorder({
         name || c.activity.split('.').pop() || 'Pantalla',
         c,
         useIds,
+        header,
       );
+      if (appInfo) {
+        const fresh = await Heimdall.config();
+        await Heimdall.save({
+          ...fresh,
+          protection: [...fresh.protection.filter(x => x !== id), id],
+        });
+      }
       if (old) {
         // La huella nueva sustituye a la vieja en todas las listas y en la protección. Quitar la vieja espera 24 h.
         const fresh = await Heimdall.config();
@@ -139,6 +169,25 @@ export default function Recorder({
     nav.pop();
   };
 
+  if (!recording && appInfo) {
+    return (
+      <View>
+        <Title>Proteger la info de Heimdall</Title>
+        <Small>
+          Se abrirá la info de Heimdall en Ajustes. Cuando cargue, toca el botón
+          flotante «Grabando huella» para volver aquí y guardarla. La huella se
+          añade a la protección de Heimdall.
+        </Small>
+        <Small>
+          Se usa «{HEIMDALL_LABEL}» como encabezado: solo se cierra la info de
+          Heimdall, no la de otras apps ni la lista de aplicaciones.
+        </Small>
+        <Button title="Abrir la info de Heimdall" onPress={() => start(null)} />
+        <Button kind="secondary" title="Cancelar" onPress={cancel} />
+      </View>
+    );
+  }
+
   if (!recording) {
     return (
       <View>
@@ -147,8 +196,8 @@ export default function Recorder({
         </Title>
         <Small>
           Elige la app. Se abrirá; ve hasta la pantalla que quieres bloquear y
-          vuelve a Heimdall desde Recientes. Para pantallas de Ajustes elige
-          «Ajustes».
+          toca el botón flotante «Grabando huella» (puedes arrastrarlo). Para
+          pantallas de Ajustes elige «Ajustes».
         </Small>
         <Input value={q} onChangeText={setQ} placeholder="Buscar app" />
         {shown.map(a => (
@@ -169,9 +218,9 @@ export default function Recorder({
       <Title>Pantallas vistas</Title>
       {captures.length === 0 ? (
         <Small>
-          Aún no hay pantallas. Navega en la app hasta la pantalla y vuelve
-          aquí. Si no aparece nada, comprueba que el servicio de accesibilidad
-          está activo.
+          Aún no hay pantallas. Navega en la app hasta la pantalla y toca el
+          botón flotante. Si no aparece nada, comprueba que el servicio de
+          accesibilidad está activo.
         </Small>
       ) : null}
       {captures.map((c, i) => (
@@ -186,7 +235,7 @@ export default function Recorder({
           right={<Check checked={chosen === i} />}
           onPress={() => {
             setChosen(i);
-            setUseIds(c.generic);
+            pick(c);
           }}
         />
       ))}
@@ -210,6 +259,25 @@ export default function Recorder({
               Esta pantalla no tiene ids de vistas; se usará solo la activity.
             </Small>
           ) : null}
+          <Label>Encabezado (opcional)</Label>
+          <Small>
+            Para pantallas con la misma estructura, como la info de cada app:
+            solo se bloquea si además aparece este texto. Sin encabezado no se
+            lee ningún texto.
+          </Small>
+          <Row
+            title="Sin encabezado"
+            right={<Check checked={header === null} />}
+            onPress={() => setHeader(null)}
+          />
+          {captures[chosen].headers.map(h => (
+            <Row
+              key={h}
+              title={h}
+              right={<Check checked={header === h} />}
+              onPress={() => setHeader(h)}
+            />
+          ))}
           <Button title="Guardar" onPress={save} />
         </Card>
       ) : null}

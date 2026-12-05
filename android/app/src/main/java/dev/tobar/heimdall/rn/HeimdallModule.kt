@@ -143,6 +143,18 @@ class HeimdallModule(private val ctx: ReactApplicationContext) : ReactContextBas
         true
     }
 
+    /** Graba la info de Heimdall en Ajustes (para protegerla): abre directamente esa pantalla. */
+    @ReactMethod
+    fun startRecordingAppInfo(promise: Promise) = guarded(promise) {
+        if (!SecureSettings.isAccessibilityEnabled(ctx)) throw IllegalStateException("El servicio de accesibilidad no está activo")
+        Recorder.start()
+        ctx.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        true
+    }
+
     @ReactMethod
     fun stopRecording(promise: Promise) = guarded(promise) {
         Recorder.stop()
@@ -162,11 +174,14 @@ class HeimdallModule(private val ctx: ReactApplicationContext) : ReactContextBas
             .put("activity", s.activity)
             .put("viewIds", JSONArray(s.viewIds.sorted()))
             .put("generic", ScreenMatcher.isGenericActivity(s.activity))
+            .put("headers", JSONArray(s.headers))
     }).toString()
 
     /** Crea una huella nueva y la añade a las listas indicadas (añadir siempre es inmediato). */
     @ReactMethod
-    fun addFingerprint(name: String, pkg: String, activity: String, viewIdsJson: String, listIdsJson: String, promise: Promise) =
+    fun addFingerprint(
+        name: String, pkg: String, activity: String, viewIdsJson: String, header: String, listIdsJson: String, promise: Promise,
+    ) =
         guarded(promise) {
             val ids = JSONArray(viewIdsJson).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
             val listIds = JSONArray(listIdsJson).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
@@ -174,6 +189,7 @@ class HeimdallModule(private val ctx: ReactApplicationContext) : ReactContextBas
                 id = "fp-" + UUID.randomUUID().toString().take(8),
                 name = name.ifBlank { activity.substringAfterLast('.') },
                 pkg = pkg, activity = activity, viewIds = ids, build = OsUpdates.buildId(),
+                header = header.trim().ifBlank { null },
             )
             val cur = Policy.currentConfig(ctx)
             val base = Store.get(ctx).pending()?.config ?: cur

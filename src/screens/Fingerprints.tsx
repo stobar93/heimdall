@@ -91,6 +91,7 @@ export default function Fingerprints() {
                 ? count(f.viewIds.length, 'id de vista', 'ids de vistas')
                 : 'Solo activity'}
             </Small>
+            {f.header ? <Small>Encabezado: «{f.header}»</Small> : null}
             <Small>
               Se usa en: {usedBy(f.id).join(', ') || 'ninguna lista'}
             </Small>
@@ -126,6 +127,11 @@ export default function Fingerprints() {
       <Button
         title="Grabar una pantalla nueva"
         onPress={() => nav.push({ name: 'record' })}
+      />
+      <Button
+        kind="secondary"
+        title="Proteger la info de Heimdall en Ajustes"
+        onPress={() => nav.push({ name: 'record', appInfo: true })}
       />
       <Button kind="secondary" title="Volver" onPress={nav.pop} />
     </View>

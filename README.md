@@ -16,15 +16,21 @@ bloquea y protege está en Kotlin.
   info de la app, accesibilidad…) más la reactivación automática de la accesibilidad. Rige mientras haya **alguna lista
   activa**; sin ninguna, descansa y Heimdall se puede desactivar o desinstalar sin frase de emergencia.
 - **Huellas de pantalla.** Una pantalla se reconoce por paquete + activity y, si la activity es genérica (Ajustes de One UI),
-  por el conjunto de ids de sus vistas (≥ 75 % de coincidencia). Nunca se leen textos. Se graban con un asistente:
-  eliges la app, navegas hasta la pantalla y vuelves a Heimdall. Las huellas se reutilizan entre listas.
+  por el conjunto de ids de sus vistas (≥ 75 % de coincidencia). Se graban con un asistente:
+  eliges la app, navegas hasta la pantalla y tocas el botón flotante «Grabando huella» (se puede arrastrar), que
+  la elige y te devuelve a Heimdall. Opcionalmente, una huella guarda un **encabezado**: un texto exacto que no está dentro de
+  nada tocable (p. ej. el nombre de la app en su info de Ajustes). Entonces solo bloquea si coinciden la estructura y
+  ese encabezado; sin encabezado no se lee ningún texto. En Huellas, «Proteger la info de Heimdall en Ajustes» abre
+  esa pantalla y usa «Heimdall» como encabezado: se cierra solo la info de Heimdall, no la de otras apps. Las huellas se reutilizan entre listas.
 - **Actualizaciones de One UI.** Si cambia la versión del sistema o el parche de seguridad, las huellas pasan a
   "sin verificar" (siguen bloqueando) y Heimdall avisa para revisarlas o volver a grabarlas.
 - **Servicio de accesibilidad.** Manda a inicio al abrir una app bloqueada y cierra las pantallas protegidas.
 - **Guardián** (servicio en primer plano + `WRITE_SECURE_SETTINGS`). Reactiva la accesibilidad al instante si la quitas,
   fuerza la hora automática, cambia el DNS privado según los horarios y lo revisa todo cada 5 minutos y en cada cambio de horario.
 - **Cambio manual de hora.** Si el reloj salta más de 2 minutos respecto al reloj interno, todas las listas quedan activas 24 h.
-- **Administrador de dispositivo.** Mientras está activo, Android no deja desinstalar la app.
+- **Administrador de dispositivo.** Mientras está activo, Android no deja desinstalar la app, ni forzar su detención ni
+  borrar sus datos. Con alguna lista activa, la pantalla de desactivarlo se cierra en cuanto Android la anuncia
+  (`onDisableRequested`), venga de Ajustes o del botón Desinstalar, sin depender de la huella.
 - **Bloqueo web con NextDNS (sin ocupar la VPN).** Con conexión, Heimdall crea en tu cuenta un perfil permisivo (bloquea
   anuncios) y un perfil por cada combinación de listas que puede coincidir en el tiempo, con sus dominios en la lista de
   bloqueo. Sin conexión solo cambia el host del DNS privado (`<id>.dns.nextdns.io`). La clave de la API se guarda cifrada
@@ -46,7 +52,7 @@ npm ci                                   # dependencias JS (una vez, o al cambia
 npx tsc --noEmit                         # tipos
 npx jest                                 # pruebas JS
 npx eslint .                             # estilo
-(cd android && ./gradlew :app:testDebugUnitTest)   # pruebas del núcleo Kotlin (PolicyTest)
+(cd android && ./gradlew :app:testDebugUnitTest)   # pruebas del núcleo Kotlin (PolicyTest, ScreenMatcherTest)
 
 # APK
 (cd android && ./gradlew assembleRelease)
