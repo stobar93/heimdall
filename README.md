@@ -24,7 +24,14 @@ bloquea y protege está en Kotlin.
 - **Guardián** (servicio en primer plano + `WRITE_SECURE_SETTINGS`). Reactiva la accesibilidad al instante si la quitas,
   fuerza la hora automática, cambia el DNS privado según los horarios y lo revisa todo cada 5 minutos y en cada cambio de horario.
 - **Cambio manual de hora.** Si el reloj salta más de 2 minutos respecto al reloj interno, todas las listas quedan activas 24 h.
-- **Administrador de dispositivo.** Mientras está activo, Android no deja desinstalar la app.
+- **Administrador de dispositivo.** Mientras está activo, Android no deja desinstalar la app, ni forzar su detención ni
+  borrar sus datos. Con alguna lista activa, la pantalla de desactivarlo se cierra en cuanto Android la anuncia
+  (`onDisableRequested`), venga de Ajustes o del botón Desinstalar.
+- **Pantallas de Heimdall en el sistema.** Con alguna lista activa se cierran la info de Heimdall en Ajustes (y sus
+  subpantallas: almacenamiento, batería, permisos…), el diálogo de desinstalarlo (también desde el launcher) y su ficha
+  en Accesibilidad. Única excepción a "nunca leer textos": se busca el nombre de la propia app como encabezado, solo en
+  Ajustes, el instalador de paquetes y el controlador de permisos. Las listas que lo nombran (Ajustes › Aplicaciones)
+  siguen abiertas.
 - **Bloqueo web con NextDNS (sin ocupar la VPN).** Con conexión, Heimdall crea en tu cuenta un perfil permisivo (bloquea
   anuncios) y un perfil por cada combinación de listas que puede coincidir en el tiempo, con sus dominios en la lista de
   bloqueo. Sin conexión solo cambia el host del DNS privado (`<id>.dns.nextdns.io`). La clave de la API se guarda cifrada
@@ -46,7 +53,7 @@ npm ci                                   # dependencias JS (una vez, o al cambia
 npx tsc --noEmit                         # tipos
 npx jest                                 # pruebas JS
 npx eslint .                             # estilo
-(cd android && ./gradlew :app:testDebugUnitTest)   # pruebas del núcleo Kotlin (PolicyTest)
+(cd android && ./gradlew :app:testDebugUnitTest)   # pruebas del núcleo Kotlin (PolicyTest, SelfGuardTest)
 
 # APK
 (cd android && ./gradlew assembleRelease)
